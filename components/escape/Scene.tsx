@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { ChamberDef } from '@/lib/escape/engine/types'
+import { buildArchitecture, freeYaws } from './models/architecture'
 import { buildProp, torch, type Prop, type View } from './props'
-import { ceilingTexture, floorTexture, glowTexture, paintedGlyph, wallTexture } from './textures'
+import { ceilingSurface, floorSurface, surfaceMaterial, wallSurface } from './materials'
+import { bakeEnvironment, createPipeline, enableShadow, pickQuality, stepDown, type Pipeline } from './render'
+import { glowTexture, paintedGlyph } from './textures'
 
 const R = 4.7
 const H = 4.6
@@ -15,22 +18,6 @@ const rad = THREE.MathUtils.degToRad
 const at = (yaw: number, r: number, y = 0) => new THREE.Vector3(Math.sin(rad(yaw)) * r, y, -Math.cos(rad(yaw)) * r)
 
 const DIST: Record<string, number> = { door: R - 0.42, passage: R - 0.42, niche: R - 0.18, starmap: R - 0.38, stele: R - 0.55, mirrors: R - 0.7 }
-
-/** Torches go wherever the wall is emptiest, so they never sit behind a prop. */
-function torchYaws(chamber: ChamberDef, count: number) {
-  const taken = chamber.hotspots.filter((h) => (h.dist ?? 9) > 4).map((h) => h.yaw)
-  const gap = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
-  const picked: number[] = []
-  for (let n = 0; n < count; n++) {
-    let best = 0, bestScore = -1
-    for (let yaw = 0; yaw < 360; yaw += 5) {
-      const score = Math.min(...taken.map((t) => gap(yaw, t)), ...picked.map((p) => gap(yaw, p) / 3.2), 999)
-      if (score > bestScore) { bestScore = score; best = yaw }
-    }
-    picked.push(best)
-  }
-  return picked
-}
 
 interface Props {
   chamber: ChamberDef
@@ -62,6 +49,8 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
 
   useEffect(() => {
     const el = mount.current!
+    const t0 = performance.now()
+    const lap = (k: string) => (el.dataset[k] = String(Math.round(performance.now() - t0)))
     let renderer: THREE.WebGLRenderer
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -69,11 +58,17 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       setFailed(true)
       return
     }
-    let ratio = Math.min(window.devicePixelRatio, 2)
+    let quality = pickQuality(renderer)
+    let ratio = Math.min(window.devicePixelRatio, quality.maxRatio)
     let slow = 0
     renderer.setPixelRatio(ratio)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.15
+    renderer.toneMappingExposure = 0.82
+    renderer.shadowMap.enabled = quality.shadows > 0
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // Nothing that casts a shadow moves most of the time: redraw them now and then.
+    renderer.shadowMap.autoUpdate = false
+    el.dataset.quality = quality.tier
     el.appendChild(renderer.domElement)
     renderer.domElement.style.touchAction = 'none'
     renderer.domElement.style.display = 'block'
@@ -86,22 +81,25 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
     camera.rotation.order = 'YXZ'
 
     const seed = chamber.id.length * 131 + chamber.id.charCodeAt(0)
+    const ts = quality.texScale
     const wall = new THREE.Mesh(
-      new THREE.CylinderGeometry(R, R, H, 72, 1, true),
-      new THREE.MeshStandardMaterial({ map: wallTexture(chamber.theme.wall, chamber.theme.accent, seed), roughness: 0.95, side: THREE.BackSide }),
+      new THREE.CylinderGeometry(R, R, H, 96, 1, true),
+      surfaceMaterial(wallSurface(chamber.theme.wall, chamber.theme.accent, seed, ts), { side: THREE.BackSide, normalScale: new THREE.Vector2(1.4, 1.4) }),
     )
     wall.position.y = H / 2
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 64), new THREE.MeshStandardMaterial({ map: floorTexture(seed + 1), roughness: 1 }))
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(R, 64), surfaceMaterial(floorSurface(seed + 1, ts), { normalScale: new THREE.Vector2(1.5, 1.5) }))
     floor.rotation.x = -Math.PI / 2
     const stars = chamber.theme.ceiling === 'stars'
-    const ceilMap = ceilingTexture(chamber.theme.ceiling, seed + 2)
+    const ceil = ceilingSurface(chamber.theme.ceiling, seed + 2, ts)
     const ceiling = new THREE.Mesh(
       new THREE.CircleGeometry(R, 64),
-      new THREE.MeshStandardMaterial({ map: ceilMap, roughness: 1, emissive: stars ? '#ffffff' : '#000000', emissiveMap: stars ? ceilMap : null, emissiveIntensity: stars ? 0.35 : 0 }),
+      surfaceMaterial(ceil, { emissive: stars ? '#ffffff' : '#000000', emissiveMap: stars ? ceil.map : null, emissiveIntensity: stars ? 0.22 : 0 }),
     )
     ceiling.rotation.x = Math.PI / 2
     ceiling.position.y = H
+    wall.receiveShadow = floor.receiveShadow = true
     scene.add(wall, floor, ceiling)
+    lap('msSurfaces')
 
     for (const p of chamber.paintings) {
       const size = p.size ?? 0.6
@@ -114,9 +112,19 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       scene.add(mesh)
     }
 
-    scene.add(new THREE.AmbientLight('#ffd9a8', 0.38))
-    scene.add(new THREE.HemisphereLight('#ffcf90', '#2a1608', 0.45))
-    const torches = torchYaws(chamber, 5).map((yaw) => {
+    // Fill light until the environment bake takes over (see below).
+    const ambient = new THREE.AmbientLight('#ffd9a8', 0.38)
+    const hemi = new THREE.HemisphereLight('#ffcf90', '#2a1608', 0.45)
+    scene.add(ambient, hemi)
+    // Light bounced off the ceiling: soft, shadowless, keeps the floor readable.
+    const bounce = new THREE.PointLight(chamber.theme.light, 5, 10, 1.2)
+    bounce.position.set(0, H - 0.5, 0)
+    scene.add(bounce)
+    // Torches go wherever the wall is emptiest, so they never sit behind a prop.
+    const torchAt = freeYaws(chamber.hotspots.filter((h) => (h.dist ?? 9) > 4).map((h) => h.yaw), 5)
+    const arch = buildArchitecture(chamber.theme, seed, R, H, quality, [...chamber.hotspots.map((h) => h.yaw), ...torchAt])
+    scene.add(arch.group)
+    const torches = torchAt.map((yaw) => {
       const t = torch(chamber.theme.light)
       t.group.position.copy(at(yaw, R - 0.1, 2.05))
       t.group.rotation.y = -rad(yaw)
@@ -146,8 +154,46 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       scene.add(prop.group)
       return { prop, id: hs.id, index }
     })
-    syncRef.current = () => props.forEach(({ prop, index }) => prop.sync?.(viewRef.current, chamber.hotspots[index]))
+    let shadowsDirty = 2
+    syncRef.current = () => {
+      props.forEach(({ prop, index }) => prop.sync?.(viewRef.current, chamber.hotspots[index]))
+      // Something opened, turned or lit: shadows follow for the next few seconds.
+      shadowsDirty = 120
+    }
     syncRef.current()
+
+    // Solid things cast and catch shadows; glows, beams and glass do not.
+    for (const { prop } of props) {
+      prop.group.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        if (!mesh.isMesh) return
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+        if (mats.some((m) => m.transparent || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial)) return
+        mesh.castShadow = mesh.receiveShadow = true
+      })
+    }
+    // The torches nearest the middle of the props throw the shadows.
+    torches.slice(0, quality.shadows).forEach((t) => enableShadow(t.light, quality.shadowSize))
+
+    lap('msProps')
+    // Bake the lit room into an environment map: real reflections for gold and
+    // bounced torchlight for stone. The flat fill lights then step back.
+    for (const tc of torches) tc.light.intensity = 7
+    const envRT = bakeEnvironment(renderer, scene, new THREE.Vector3(0, EYE, 0), quality.tier === 'low' ? 64 : 256)
+    scene.environment = envRT.texture
+    scene.environmentIntensity = 0.7
+    ambient.intensity = 0.1
+    hemi.intensity = 0.12
+
+    // The cheapest tier keeps two real torch lights; the bake carries the rest.
+    if (quality.tier === 'low') {
+      torches.slice(2).forEach((tc) => (tc.light.visible = false))
+      bounce.visible = false
+      arch.group.traverse((o) => { if ((o as THREE.Light).isLight) o.visible = false })
+      scene.environmentIntensity = 1.5
+    }
+    lap('msBake')
+    let pipeline: Pipeline = createPipeline(renderer, scene, camera, quality)
 
     // Looking around.
     const look = { yaw: rad(initialYaw), pitch: 0.06, vyaw: 0, vpitch: 0, fov: 66 }
@@ -259,6 +305,7 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight
       renderer.setSize(w, h, false)
+      pipeline.setSize(w, h, ratio)
       dom.style.width = '100%'
       dom.style.height = '100%'
       camera.aspect = w / Math.max(h, 1)
@@ -302,7 +349,7 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
     const frame = (nowMs: number) => {
       raf = requestAnimationFrame(frame)
       const since = nowMs - last
-      if (since < (cbRef.current.paused ? 160 : 24)) return
+      if (since < (cbRef.current.paused ? 160 : quality.frameMs ?? 24)) return
       last = nowMs
       const dt = Math.min(since / 1000, 0.1)
       const t = (nowMs - started) / 1000
@@ -315,7 +362,7 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       apply()
       for (const tc of torches) {
         const f = 0.82 + Math.sin(t * 11 + tc.phase) * 0.08 + Math.sin(t * 23.7 + tc.phase * 2) * 0.06 + (Math.random() - 0.5) * 0.08
-        tc.light.intensity = 9.5 * f
+        tc.light.intensity = 7 * f
         tc.flame.scale.set(0.8 * f, 1.15 * f, 1)
         tc.flame.position.y = 0.62 + (f - 0.8) * 0.2
         tc.core.scale.setScalar(0.34 * f)
@@ -329,15 +376,35 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       }
       pos.needsUpdate = true
       for (const { prop } of props) prop.tick?.(dt, t)
+      arch.tick(t)
+      if (shadowsDirty > 0) {
+        shadowsDirty--
+        renderer.shadowMap.needsUpdate = true
+      }
       const before = performance.now()
-      renderer.render(scene, camera)
-      // A device that cannot keep up gets fewer pixels rather than a slideshow.
+      pipeline.render(t)
+      // A device that cannot keep up first loses the film effects and shadows,
+      // then pixels, rather than turning into a slideshow.
+      el.dataset.msFrame = String(Math.round(performance.now() - before))
       slow = performance.now() - before > 30 ? slow + 1 : 0
-      if (slow > 20 && ratio > 0.5) {
-        ratio = Math.max(0.5, ratio * 0.7)
-        renderer.setPixelRatio(ratio)
-        resize()
+      if (slow > 20) {
         slow = 0
+        if (quality.tier !== 'low') {
+          quality = stepDown(quality)
+          el.dataset.quality = quality.tier
+          pipeline.dispose()
+          pipeline = createPipeline(renderer, scene, camera, quality)
+          torches.forEach((tc, i) => (tc.light.castShadow = i < quality.shadows))
+          renderer.shadowMap.enabled = quality.shadows > 0
+          scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && !Array.isArray(m)) m.needsUpdate = true })
+          ratio = Math.min(ratio, quality.maxRatio)
+          renderer.setPixelRatio(ratio)
+          resize()
+        } else if (ratio > 0.5) {
+          ratio = Math.max(0.5, ratio * 0.7)
+          renderer.setPixelRatio(ratio)
+          resize()
+        }
       }
     }
     raf = requestAnimationFrame(frame)
@@ -356,6 +423,8 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
           m.dispose()
         }
       })
+      pipeline.dispose()
+      envRT.dispose()
       renderer.dispose()
       dom.remove()
     }

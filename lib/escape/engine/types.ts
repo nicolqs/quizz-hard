@@ -36,12 +36,26 @@ export interface Painting {
   color?: string
 }
 
+/** A chamber shown as one pre-rendered image. Positions are 0..1 of the image, from its top left. */
+export interface BackdropDef {
+  /** Path under /public without the extension; .webp, .jpg and .png are tried, and `-depth` for a depth map. */
+  src: string
+  /** Where each hotspot sits in the image; `r` is its tap radius as a share of the image height. */
+  spots: Record<string, { x: number; y: number; r?: number }>
+  /** The band where the chamber's clue paintings are laid out, left to right. */
+  frieze?: { x0: number; x1: number; y: number; size: number; stagger?: number }
+  /** Flames in the image: the picture around them flickers. */
+  flames?: { x: number; y: number; r?: number }[]
+}
+
 export interface ChamberDef {
   id: string
   /** Wall / light palette. */
   theme: { wall: string; accent: string; light: string; ceiling: 'stone' | 'stars' }
   hotspots: Hotspot[]
   paintings: Painting[]
+  /** Optional pre-rendered image; without the file the chamber is drawn live. */
+  backdrop?: BackdropDef
 }
 
 export interface PuzzleDef {

@@ -10,7 +10,7 @@ import { HINT_COOLDOWN_MS, meets, type Action, type PublicState, type PuzzleDef 
 import { Glyph, LangToggle, Rich, useLang } from '@/lib/escape/i18n'
 import { btn, btnGhost, PUZZLE_UI, StarChart } from './Puzzles'
 
-const Scene = dynamic(() => import('./Scene'), { ssr: false })
+const Scene = dynamic(() => import('./Chamber'), { ssr: false })
 
 type Modal =
   | { kind: 'puzzle'; id: string }

@@ -4,7 +4,7 @@ import { GLYPHS } from '@/lib/escape/glyphs'
 // Procedural surfaces drawn on canvas at load: no image files, nothing to
 // download, and each chamber gets its own palette from the same code.
 
-function canvas(w: number, h: number) {
+export function canvas(w: number, h: number) {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -12,7 +12,7 @@ function canvas(w: number, h: number) {
 }
 
 /** Deterministic noise so the walls look the same on every player's screen. */
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed >>> 0
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0
@@ -65,143 +65,7 @@ function finish(c: HTMLCanvasElement, repeatX = 1, repeatY = 1) {
   return t
 }
 
-const DECOR = ['water', 'reed', 'hand', 'lotus', 'feather', 'jar', 'scarab', 'falcon', 'jackal', 'moon']
-
-/**
- * A wall, top to bottom: painted frieze, a band of smooth plaster (where the
- * chamber's painted signs go), carved columns of glyphs, and a dark dado.
- * The carved glyphs never use the signs a puzzle asks players to count.
- */
-export function wallTexture(base: string, accent: string, seed: number) {
-  const W = 2048, H = 1024
-  const [c, ctx] = canvas(W, H)
-  const rand = rng(seed)
-  ctx.fillStyle = base
-  ctx.fillRect(0, 0, W, H)
-  grain(ctx, W, H, rand, 26000)
-
-  // Stone courses with staggered joints.
-  for (let row = 0; row < 8; row++) {
-    const y = row * 128
-    ctx.fillStyle = 'rgba(35,18,6,0.45)'
-    ctx.fillRect(0, y, W, 3)
-    ctx.fillStyle = 'rgba(255,235,200,0.12)'
-    ctx.fillRect(0, y + 3, W, 2)
-    for (let x = (row % 2) * 128 + rand() * 20; x < W; x += 256) {
-      ctx.fillStyle = 'rgba(35,18,6,0.4)'
-      ctx.fillRect(x, y, 3, 128)
-      ctx.fillStyle = 'rgba(255,235,200,0.1)'
-      ctx.fillRect(x + 3, y, 2, 128)
-    }
-  }
-
-  // Plaster band.
-  const plaster = ctx.createLinearGradient(0, 150, 0, 400)
-  plaster.addColorStop(0, 'rgba(236,214,170,0.78)')
-  plaster.addColorStop(1, 'rgba(222,196,150,0.72)')
-  ctx.fillStyle = plaster
-  ctx.fillRect(0, 150, W, 250)
-  grain(ctx, W, 400, rand, 3000)
-
-  // Painted frieze.
-  const stripes: [number, number, string][] = [[0, 26, '#7a2a1c'], [26, 10, '#d8b24a'], [36, 78, accent], [114, 10, '#d8b24a'], [124, 26, '#7a2a1c']]
-  for (const [y, h, col] of stripes) {
-    ctx.fillStyle = col
-    ctx.globalAlpha = 0.82
-    ctx.fillRect(0, y, W, h)
-  }
-  ctx.globalAlpha = 0.85
-  for (let x = 0; x < W; x += 64) {
-    ctx.fillStyle = '#d8b24a'
-    ctx.beginPath()
-    ctx.moveTo(x + 6, 108)
-    ctx.lineTo(x + 32, 44)
-    ctx.lineTo(x + 58, 108)
-    ctx.closePath()
-    ctx.fill()
-    ctx.fillStyle = '#7a2a1c'
-    ctx.beginPath()
-    ctx.arc(x + 32, 92, 9, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  ctx.globalAlpha = 1
-  ctx.fillStyle = 'rgba(40,20,8,0.5)'
-  ctx.fillRect(0, 150, W, 4)
-  ctx.fillRect(0, 398, W, 5)
-
-  // Carved columns.
-  for (let x = 20; x < W; x += 92) {
-    ctx.fillStyle = 'rgba(40,20,8,0.35)'
-    ctx.fillRect(x - 12, 420, 2, 440)
-    for (let y = 430; y < 840; y += 68) {
-      const g = DECOR[Math.floor(rand() * DECOR.length)]
-      // Gaps, so the wall reads as text and not as wallpaper.
-      if (rand() < 0.22) continue
-      drawGlyph(ctx, g, x + 2, y + 2, 56, 'rgba(255,238,205,0.35)', 1.6)
-      drawGlyph(ctx, g, x, y, 56, 'rgba(48,26,10,0.7)', 1.8)
-    }
-  }
-
-  // Dado, darkened by centuries of sand and shoulders.
-  const dado = ctx.createLinearGradient(0, 860, 0, H)
-  dado.addColorStop(0, 'rgba(30,15,6,0.25)')
-  dado.addColorStop(1, 'rgba(20,10,4,0.75)')
-  ctx.fillStyle = dado
-  ctx.fillRect(0, 860, W, H - 860)
-  ctx.fillStyle = 'rgba(30,15,6,0.6)'
-  ctx.fillRect(0, 858, W, 5)
-  // Soot above, where torch smoke has climbed.
-  const top = ctx.createLinearGradient(0, 0, 0, 200)
-  top.addColorStop(0, 'rgba(10,5,2,0.45)')
-  top.addColorStop(1, 'rgba(10,5,2,0)')
-  ctx.fillStyle = top
-  ctx.fillRect(0, 0, W, 200)
-  return finish(c, 3, 1)
-}
-
-export function floorTexture(seed: number) {
-  const S = 1024
-  const [c, ctx] = canvas(S, S)
-  const rand = rng(seed)
-  ctx.fillStyle = '#6f5a3c'
-  ctx.fillRect(0, 0, S, S)
-  for (let y = 0; y < 4; y++) {
-    for (let x = 0; x < 4; x++) {
-      const v = 0.85 + rand() * 0.3
-      ctx.fillStyle = `rgba(${Math.floor(125 * v)},${Math.floor(100 * v)},${Math.floor(66 * v)},1)`
-      ctx.fillRect(x * 256 + 3, y * 256 + 3, 250, 250)
-    }
-  }
-  grain(ctx, S, S, rand, 14000)
-  ctx.fillStyle = 'rgba(20,10,4,0.7)'
-  for (let i = 0; i <= 4; i++) {
-    ctx.fillRect(i * 256 - 3, 0, 6, S)
-    ctx.fillRect(0, i * 256 - 3, S, 6)
-  }
-  return finish(c, 5, 5)
-}
-
-export function ceilingTexture(kind: 'stone' | 'stars', seed: number) {
-  const S = 1024
-  const [c, ctx] = canvas(S, S)
-  const rand = rng(seed)
-  if (kind === 'stars') {
-    // Tomb ceilings were painted night-blue and sown with five-pointed stars.
-    ctx.fillStyle = '#0d1b3d'
-    ctx.fillRect(0, 0, S, S)
-    grain(ctx, S, S, rand, 5000)
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-      drawGlyph(ctx, 'star', x * 128 + 34 + (y % 2) * 40, y * 128 + 40, 44, '#e0c25a', 1.2, '#e0c25a')
-    }
-    return finish(c, 2, 2)
-  }
-  ctx.fillStyle = '#3a2c1c'
-  ctx.fillRect(0, 0, S, S)
-  grain(ctx, S, S, rand, 12000)
-  ctx.fillStyle = 'rgba(8,4,2,0.7)'
-  for (let i = 0; i <= 2; i++) ctx.fillRect(0, i * 512 - 5, S, 10)
-  return finish(c, 2, 2)
-}
+export const DECOR = ['water', 'reed', 'hand', 'lotus', 'feather', 'jar', 'scarab', 'falcon', 'jackal', 'moon']
 
 /** A sign painted on plaster: flat colour, dark outline, a little worn. */
 export function paintedGlyph(name: string, color: string) {

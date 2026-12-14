@@ -30,8 +30,18 @@ export const lostChamber: Adventure = {
   chambers: [
     {
       id: 'entrance',
-      theme: { wall: '#b08a56', accent: '#2f6f8f', light: '#ff9a45', ceiling: 'stone' },
+      theme: { wall: '#b08a56', accent: '#2f6f8f', light: '#ffb878', ceiling: 'stone' },
       paintings: entrancePaintings,
+      // A torch-lit corridor: steps at the far end, pots and blocks along the walls.
+      backdrop: {
+        src: '/escape/pano/entrance',
+        spots: {
+          door_gods: { x: 0.5, y: 0.55, r: 0.09 }, urn: { x: 0.25, y: 0.8 }, stele: { x: 0.13, y: 0.42, r: 0.1 }, basket: { x: 0.6, y: 0.64 },
+          chest: { x: 0.07, y: 0.72, r: 0.09 }, flagstone: { x: 0.46, y: 0.9 }, altar: { x: 0.68, y: 0.84 }, niche: { x: 0.76, y: 0.45, r: 0.1 },
+        },
+        frieze: { x0: 0.04, x1: 0.96, y: 0.1, size: 0.035, stagger: 0.05 },
+        flames: [{ x: 0.245, y: 0.38 }, { x: 0.68, y: 0.42 }, { x: 0.365, y: 0.48, r: 0.1 }, { x: 0.57, y: 0.51, r: 0.1 }],
+      },
       hotspots: [
         { id: 'door_gods', prop: 'door', yaw: 0, action: { type: 'door', to: 'gods', puzzle: 'cartouche' } },
         { id: 'urn', prop: 'urn', yaw: 42, action: { type: 'collect', item: 'scarab1' } },
@@ -45,8 +55,18 @@ export const lostChamber: Adventure = {
     },
     {
       id: 'gods',
-      theme: { wall: '#a8804f', accent: '#b8862b', light: '#ffa450', ceiling: 'stone' },
+      theme: { wall: '#a8804f', accent: '#b8862b', light: '#ffbe80', ceiling: 'stone' },
       paintings: compass,
+      // A sunlit pillared hall: figures in wall niches, a dark doorway on the left.
+      backdrop: {
+        src: '/escape/pano/gods',
+        spots: {
+          door_tomb: { x: 0.12, y: 0.45, r: 0.1 }, numerals: { x: 0.035, y: 0.3 }, statue_horus: { x: 0.37, y: 0.33 }, statue_thoth: { x: 0.5, y: 0.37 },
+          statue_ra: { x: 0.73, y: 0.33 }, scales: { x: 0.72, y: 0.55 }, statue_anubis: { x: 0.95, y: 0.33 }, mirrors: { x: 0.87, y: 0.76, r: 0.09 },
+          door_entrance: { x: 0.93, y: 0.56 },
+        },
+        frieze: { x0: 0.3, x1: 0.98, y: 0.13, size: 0.04 },
+      },
       hotspots: [
         { id: 'door_tomb', prop: 'door', yaw: 0, action: { type: 'door', to: 'tomb' } },
         { id: 'numerals', prop: 'stele', yaw: 70, action: { type: 'inspect' } },
@@ -61,13 +81,23 @@ export const lostChamber: Adventure = {
     },
     {
       id: 'tomb',
-      theme: { wall: '#8f7350', accent: '#1f3f6f', light: '#ffb060', ceiling: 'stars' },
+      theme: { wall: '#8f7350', accent: '#1f3f6f', light: '#ffc48a', ceiling: 'stars' },
       paintings: [
         { glyph: 'falcon', yaw: 40, y: 3.3, size: 0.8, color: '#b8862b' },
         { glyph: 'jackal', yaw: 140, y: 3.3, size: 0.8, color: '#2b2b33' },
         { glyph: 'ibis', yaw: 220, y: 3.3, size: 0.8, color: '#9c3b2a' },
         { glyph: 'sun', yaw: 320, y: 3.3, size: 0.8, color: '#d98a2b' },
       ],
+      // The burial chamber: the coffin in its stone trough, jars and treasure around it.
+      backdrop: {
+        src: '/escape/pano/tomb',
+        spots: {
+          sarcophagus: { x: 0.42, y: 0.56, r: 0.13 }, jars: { x: 0.1, y: 0.7, r: 0.09 }, mural: { x: 0.2, y: 0.25, r: 0.1 },
+          starmap: { x: 0.3, y: 0.05 }, door_gods_back: { x: 0.55, y: 0.13 },
+        },
+        frieze: { x0: 0.06, x1: 0.5, y: 0.085, size: 0.03 },
+        flames: [{ x: 0.01, y: 0.25 }, { x: 0.52, y: 0.25, r: 0.12 }, { x: 0.6, y: 0.26, r: 0.12 }],
+      },
       hotspots: [
         { id: 'sarcophagus', prop: 'sarcophagus', yaw: 0, dist: 3.1, scale: 0.9, action: { type: 'puzzle', puzzle: 'seals', next: 'final' } },
         { id: 'jars', prop: 'jars', yaw: 90, action: { type: 'puzzle', puzzle: 'jars' } },

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Hotspot, PublicState } from '@/lib/escape/engine/types'
+import { goldMaterial, stoneMaterial } from './materials'
 import { glowTexture, starDiscTexture, steleTexture } from './textures'
 
 // Every object in the chambers, built from primitives. A prop sits with its
@@ -13,10 +14,8 @@ export interface Prop {
   tick?: (dt: number, t: number) => void
 }
 
-const stone = (color = '#b89868', roughness = 0.92) => new THREE.MeshStandardMaterial({ color, roughness })
-// No environment map in a tomb, so a true metal would render black: gold is
-// faked with a bright, slightly glowing dielectric.
-const gold = () => new THREE.MeshStandardMaterial({ color: '#f0bc48', roughness: 0.38, metalness: 0.25, emissive: '#7a4a00', emissiveIntensity: 0.55 })
+const stone = (color = '#b89868', roughness = 0.92) => stoneMaterial(color, roughness)
+const gold = () => goldMaterial()
 const dark = () => new THREE.MeshBasicMaterial({ color: '#050302' })
 
 function box(w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) {
@@ -472,8 +471,9 @@ export function torch(color: string) {
   flame.position.set(0, 0.62, 0.18)
   const core = glow('rgba(255,245,210,1)', 0.35)
   core.position.set(0, 0.55, 0.18)
-  const light = new THREE.PointLight(color, 1, 11, 1.6)
-  light.position.set(0, 0.7, 0.55)
+  const light = new THREE.PointLight(color, 1, 12, 1.5)
+  // Held well off the wall, so the stone behind the flame does not burn out.
+  light.position.set(0, 0.75, 1.0)
   g.add(flame, core, light)
   return { group: g, flame, core, light, phase: Math.random() * 100 }
 }
