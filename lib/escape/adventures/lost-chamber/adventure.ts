@@ -49,14 +49,14 @@ export const lostChamber: Adventure = {
       paintings: compass,
       hotspots: [
         { id: 'door_tomb', prop: 'door', yaw: 0, action: { type: 'door', to: 'tomb' } },
-        { id: 'numerals', prop: 'stele', yaw: 22, action: { type: 'inspect' } },
-        { id: 'statue_ra', prop: 'statue:ra', yaw: 45, dist: 3.15, action: { type: 'puzzle', puzzle: 'gods' } },
+        { id: 'numerals', prop: 'stele', yaw: 70, action: { type: 'inspect' } },
+        { id: 'statue_ra', prop: 'statue:ra', yaw: 38, dist: 3.85, scale: 0.85, action: { type: 'puzzle', puzzle: 'gods' } },
         { id: 'scales', prop: 'scales', yaw: 98, action: { type: 'puzzle', puzzle: 'scales' } },
-        { id: 'statue_anubis', prop: 'statue:anubis', yaw: 135, dist: 3.15, action: { type: 'puzzle', puzzle: 'gods' } },
+        { id: 'statue_anubis', prop: 'statue:anubis', yaw: 135, dist: 3.85, scale: 0.85, action: { type: 'puzzle', puzzle: 'gods' } },
         { id: 'door_entrance', prop: 'passage', yaw: 180, action: { type: 'door', to: 'entrance' } },
-        { id: 'statue_horus', prop: 'statue:horus', yaw: 225, dist: 3.15, action: { type: 'puzzle', puzzle: 'gods' } },
+        { id: 'statue_horus', prop: 'statue:horus', yaw: 225, dist: 3.85, scale: 0.85, action: { type: 'puzzle', puzzle: 'gods' } },
         { id: 'mirrors', prop: 'mirrors', yaw: 270, action: { type: 'puzzle', puzzle: 'mirrors' } },
-        { id: 'statue_thoth', prop: 'statue:thoth', yaw: 315, dist: 3.15, action: { type: 'puzzle', puzzle: 'gods' } },
+        { id: 'statue_thoth', prop: 'statue:thoth', yaw: 322, dist: 3.85, scale: 0.85, action: { type: 'puzzle', puzzle: 'gods' } },
       ],
     },
     {
@@ -69,7 +69,7 @@ export const lostChamber: Adventure = {
         { glyph: 'sun', yaw: 320, y: 3.3, size: 0.8, color: '#d98a2b' },
       ],
       hotspots: [
-        { id: 'sarcophagus', prop: 'sarcophagus', yaw: 0, dist: 2.9, action: { type: 'puzzle', puzzle: 'seals', next: 'final' } },
+        { id: 'sarcophagus', prop: 'sarcophagus', yaw: 0, dist: 3.1, scale: 0.9, action: { type: 'puzzle', puzzle: 'seals', next: 'final' } },
         { id: 'jars', prop: 'jars', yaw: 90, action: { type: 'puzzle', puzzle: 'jars' } },
         { id: 'door_gods_back', prop: 'passage', yaw: 180, action: { type: 'door', to: 'gods' } },
         { id: 'starmap', prop: 'starmap', yaw: 270, y: 2.5, action: { type: 'puzzle', puzzle: 'stars' } },

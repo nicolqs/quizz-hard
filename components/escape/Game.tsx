@@ -70,7 +70,7 @@ function Hints({ puzzle, state, skew, act }: { puzzle: string; state: PublicStat
 function PuzzleModal({ def, state, skew, act, onClose }: { def: PuzzleDef; state: PublicState; skew: number; act: (a: Action) => Promise<ActResult>; onClose: () => void }) {
   const { t } = useLang()
   const [busy, setBusy] = useState(false)
-  const [shake, setShake] = useState(0)
+  const boardRef = useRef<HTMLDivElement>(null)
   const [msg, setMsg] = useState('')
   const solved = state.solved.includes(def.id)
   const ready = meets(state, def.requires)
@@ -83,7 +83,11 @@ function PuzzleModal({ def, state, skew, act, onClose }: { def: PuzzleDef; state
     setBusy(false)
     if (r.ok) return true
     sfx.wrong()
-    setShake((n) => n + 1)
+    // Shaken in place: remounting the board to restart a CSS animation threw
+    // away the digits or pieces the player had just set.
+    boardRef.current?.animate(
+      [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 400 },
+    )
     setMsg(t(r.error === 'wrong' ? 'ui.wrong' : r.error === 'locked' ? 'ui.locked' : 'ui.error'))
     return false
   }, [act, def.id, t])
@@ -97,7 +101,7 @@ function PuzzleModal({ def, state, skew, act, onClose }: { def: PuzzleDef; state
         {solved && <p className="mb-3 text-center font-serif text-lg text-emerald-300" data-testid="pz-solved">✦ {t('ui.solved')} ✦</p>}
         {!solved && def.ui !== 'sockets' && <p className="mb-4 text-center text-amber-100/80">{t(ready ? `pzdesc.${def.id}` : t(needKey) === needKey ? 'ui.locked' : needKey)}</p>}
         {showBoard && (
-          <div key={shake} className={shake ? 'escape-shake' : ''}>
+          <div ref={boardRef}>
             <UI def={def} state={state} skew={skew} act={act} submit={submit} busy={busy || solved} />
           </div>
         )}

@@ -14,6 +14,7 @@ A Jackbox-style multiplayer quiz game with AI-generated questions. Built with **
 - 🎮 **2 Player Games** - One phone between two people: ping pong, sumo, reaction duel
 - 🚀 **Spaceteam** - Co-op panic: your instructions are for somebody else's panel
 - 🚢 **Sea Battle** - Two hidden fleets, alternating shots, a hit buys another go
+- 🏺 **The Lost Chamber** - Co-op escape room in a pyramid for 2-8 remote players, English and Español
 - 🤖 **AI-generated questions** - Powered by the OpenAI GPT-5.6 suite
 - 🎨 **Beautiful UI** - Modern design with Tailwind CSS
 - ⚡ **Fast updates** - Server-Sent Events for real-time synchronization
@@ -224,6 +225,39 @@ two the bottom. First to 3 points wins the match.
 Every pointer is claimed by the half it started in, so two thumbs on one screen
 never steal each other's controls.
 
+### 🏺 The Lost Chamber (`/escape`)
+A cooperative escape room for 2-8 remote players: three chambers of an Egyptian
+pyramid, ten puzzles, sixty minutes. No accounts and no built-in chat; the team
+talks on its own video call. English and Spanish, switched with the `EN | ES`
+pill in the corner of every screen (each player picks their own).
+
+- One player starts an expedition and shares the link or the 5-letter code
+- Everyone looks around their own 360° view of the chamber; found objects, the
+  shared satchel, solved puzzles, open doors, hints and the clock are synced
+- Each player's notebook holds different clue fragments, so nobody can finish a
+  puzzle alone. Three progressive hints per puzzle, shared, with a cooldown
+- Refreshing or reopening the link puts you back in your seat
+
+**How it is built.** The engine (`lib/escape/engine`) knows nothing about Egypt:
+a pure reducer, a per-player view, and a store with compare-and-set writes. An
+adventure is data (`lib/escape/adventures/lost-chamber`): chambers, hotspots and
+puzzle definitions that the browser gets, plus `solutions.server.ts`, which only
+the API routes import. Answers are checked on the server and never sent to the
+client. To add an adventure, add a folder and register it in
+`lib/escape/adventures/index.ts` and `server.ts`.
+
+**Storage.** Room state lives in Upstash Redis as one JSON document per room,
+written with a Lua compare-and-set and retried, so simultaneous actions never
+overwrite each other. Upstash Realtime announces "room changed" and each client
+then fetches its own view over HTTP; clients also poll slowly as a safety net.
+Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (the Vercel Upstash
+integration does this). Without them, `pnpm dev` keeps rooms in memory, which
+is enough to play on one machine; on Vercel the API answers 503 instead, since
+serverless memory is not shared.
+
+The chambers are drawn live with Three.js from procedural textures, and every
+sound is synthesized, so there are no image or audio assets.
+
 ### 4 Difficulty Levels
 - **Easy**: 10 points + speed bonus
 - **Medium**: 20 points + speed bonus
@@ -250,7 +284,14 @@ node scripts/spaceteam.mjs        # 3 devices, cross-device instructions, and th
 node scripts/seabattle-logic.mjs  # placement, firing, turn and win rules, pure
 node scripts/seabattle.mjs        # 2 devices against a REAL database (moves are server-resolved)
 node scripts/live-multiplayer.mjs # no stubs at all: real Postgres, real SSE, real deployment
+pnpm escape:logic                 # escape room rules, answers, clue dealing, concurrent writes (no browser)
+pnpm escape:e2e                   # 3 browsers play The Lost Chamber start to finish (no Redis needed)
 ```
+
+The escape room scripts stub nothing: they need a server started without
+`UPSTASH_*` variables so it uses the in-memory store. `escape:e2e` is slow where
+WebGL is software-rendered. `DEFEAT=1` with a server started under
+`ESCAPE_TEST_DURATION_MS=8000` checks the time-up ending instead.
 
 They stub `/api/rooms/[code]` with an in-process store, so no database is needed.
 

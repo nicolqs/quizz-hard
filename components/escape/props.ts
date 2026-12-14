@@ -58,9 +58,9 @@ function doorway(open: boolean): Prop {
   const g = new THREE.Group()
   const frame = stone('#c9a873')
   g.add(box(0.5, 3.1, 0.6, frame, -1.15, 1.55, 0), box(0.5, 3.1, 0.6, frame, 1.15, 1.55, 0), box(3.2, 0.55, 0.7, frame, 0, 3.3, 0))
-  g.add(box(1.8, 2.9, 0.1, dark(), 0, 1.45, -0.35))
-  const light = glow('rgba(255,190,110,0.9)', 2.6)
-  light.position.set(0, 1.3, -0.3)
+  g.add(box(1.8, 2.9, 0.1, dark(), 0, 1.45, -0.6))
+  const light = glow('rgba(255,190,110,0.9)', 2.4)
+  light.position.set(0, 1.25, -0.4)
   g.add(light)
   const disc = cyl(0.3, 0.3, 0.06, gold(), 0, 3.32, 0.37)
   disc.rotation.x = Math.PI / 2
@@ -86,7 +86,7 @@ function doorway(open: boolean): Prop {
     tick: (dt, t) => {
       // A grinding crawl, with a shudder while the stone is moving.
       const moving = Math.abs(slab.position.y - target) > 0.01
-      slab.position.y = ease(slab.position.y, target, dt, 0.9)
+      slab.position.y = ease(slab.position.y, target, dt, 1.3)
       slab.position.x = moving ? Math.sin(t * 60) * 0.008 : 0
       light.material.opacity = ease(light.material.opacity, target < 0 ? 0.9 + Math.sin(t * 7) * 0.1 : 0, dt, 1.5)
     },
@@ -336,26 +336,45 @@ function mirrors(): Prop {
 
 function sarcophagus(): Prop {
   const g = new THREE.Group()
-  const blue = new THREE.MeshStandardMaterial({ color: '#1f3f7a', roughness: 0.5 })
-  const au = gold()
-  g.add(box(3, 0.3, 1.3, stone('#8f7248'), 0, 0.15, 0), box(2.7, 0.7, 1.05, stone('#c4a26a', 0.8), 0, 0.65, 0))
+  const blue = new THREE.MeshStandardMaterial({ color: '#2a56b0', roughness: 0.45, emissive: '#10285e', emissiveIntensity: 0.7 })
+  // Large gold surfaces: less glow than the small trinkets, so the form reads.
+  const au = new THREE.MeshStandardMaterial({ color: '#d9a13a', roughness: 0.45, metalness: 0.2, emissive: '#5a3300', emissiveIntensity: 0.3 })
+  const trim = gold()
+  // Stone plinth, then the painted coffin trough with a blue band.
+  g.add(box(3, 0.3, 1.3, stone('#8f7248'), 0, 0.15, 0), box(2.7, 0.6, 1.05, stone('#c4a26a', 0.8), 0, 0.6, 0))
+  g.add(box(2.72, 0.1, 1.07, blue, 0, 0.78, 0), box(2.72, 0.05, 1.07, trim, 0, 0.47, 0))
   const lid = new THREE.Group()
-  lid.position.y = 1
-  const top = cyl(0.52, 0.52, 2.7, au, 0, 0.08, 0, 24)
-  top.rotation.z = Math.PI / 2
-  top.scale.y = 1
-  top.scale.z = 0.5
-  lid.add(box(2.7, 0.14, 1.05, au, 0, 0.07, 0), top)
-  for (let i = 0; i < 7; i++) lid.add(box(0.1, 0.12, 1.07, blue, -0.6 + i * 0.3, 0.2, 0))
-  const mask = ball(0.3, au, -1.05, 0.38, 0)
-  mask.scale.set(0.9, 0.7, 1)
-  lid.add(mask, box(0.5, 0.3, 0.75, blue, -1.05, 0.3, 0))
+  lid.position.y = 0.9
+  lid.add(box(2.74, 0.1, 1.09, au, 0, 0.05, 0))
+  // The body: a rounded lid banded in blue, narrowing towards the feet.
+  const half = (r: number, len: number, m: THREE.Material, x: number, squash = 0.55) => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 24, 1, false, 0, Math.PI), m)
+    c.rotation.z = Math.PI / 2
+    c.rotation.y = Math.PI / 2
+    c.scale.x = squash
+    c.position.set(x, 0.1, 0)
+    return c
+  }
+  lid.add(half(0.5, 1.9, au, 0.35))
+  for (let i = 0; i < 6; i++) lid.add(half(0.505, 0.07, blue, -0.45 + i * 0.32))
+  // Feet turned up at one end, the striped headdress and mask at the other.
+  lid.add(box(0.16, 0.42, 0.7, au, 1.28, 0.26, 0))
+  const hood = half(0.52, 0.62, blue, -0.98, 0.75)
+  lid.add(hood)
+  for (let i = 0; i < 3; i++) lid.add(half(0.527, 0.06, trim, -1.18 + i * 0.2, 0.75))
+  const mask = ball(0.24, trim, -1.0, 0.42, 0)
+  mask.scale.set(0.85, 0.6, 0.95)
+  lid.add(mask, box(0.06, 0.22, 0.08, blue, -0.78, 0.36, 0))
+  // Three seal sockets along the near side, each ringed in gold.
   const seals: THREE.Mesh[] = []
   for (let i = 0; i < 3; i++) {
-    const s = cyl(0.13, 0.13, 0.05, new THREE.MeshStandardMaterial({ color: '#1a1208', emissive: '#ffb040', emissiveIntensity: 0, roughness: 0.4 }), -0.5 + i * 0.55, 0.2, 0.53)
+    const x = -0.55 + i * 0.55
+    const s = cyl(0.085, 0.085, 0.03, new THREE.MeshStandardMaterial({ color: '#2a1c0c', emissive: '#ffb040', emissiveIntensity: 0, roughness: 0.4 }), x, 0.05, 0.55)
     s.rotation.x = Math.PI / 2
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.014, 8, 24), trim)
+    rim.position.set(x, 0.05, 0.56)
     seals.push(s)
-    lid.add(s)
+    lid.add(s, rim)
   }
   g.add(lid)
   // The way out, behind the coffin: dark until the lid moves.

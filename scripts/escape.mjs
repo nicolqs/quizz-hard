@@ -29,24 +29,49 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle
 async function player(options = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 }, ...options })
   const page = await ctx.newPage()
-  page.on('pageerror', (e) => { throw new Error(`page error: ${e.message}`) })
+  page.on('pageerror', (e) => { console.log(`PAGE ERROR: ${e.message}`); process.exitCode = 1 })
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.log(`CONSOLE ERROR: ${m.text().slice(0, 600)}`) })
   return page
 }
 const shot = async (page, name, opts = {}) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, ...opts }) }
-const T = { timeout: 10000 }
+// Three software-rendered WebGL pages share one CPU here, so waits are generous.
+const T = { timeout: 30000 }
 const hotspot = (page, id) => page.evaluate((id) => window.__escape.hotspot(id), id)
 const closePanel = async (page) => { await page.click('[data-testid=panel-close]'); await page.waitForSelector('[data-testid=panel]', { state: 'detached', ...T }) }
 const openPuzzle = async (page, hs, puzzle) => { await hotspot(page, hs); await page.waitForSelector(`[data-puzzle=${puzzle}]`, T) }
 const waitSolved = (page, puzzle) => page.waitForFunction((p) => fetchState().then((s) => s.solved.includes(p)), puzzle, T).catch(() => { throw new Error(`${puzzle} was not solved`) })
 const inventory = (page) => page.$$eval('[data-testid=inventory] [data-item]', (els) => els.map((e) => e.dataset.item))
 const waitItem = (page, item) => page.waitForSelector(`[data-testid=inventory] [data-item=${item}]`, T)
-const travel = async (page, hs, chamber) => { await page.waitForSelector(`[data-testid=game][data-unlocked~=${chamber}]`, T); await hotspot(page, hs); await page.waitForSelector(`[data-testid=escape-scene][data-chamber=${chamber}]`, T); await page.waitForTimeout(500) }
+const travel = async (page, hs, chamber) => { await page.waitForSelector(`[data-testid=game][data-unlocked~=${chamber}]`, T); await hotspot(page, hs); await page.waitForSelector(`[data-testid=escape-scene][data-chamber=${chamber}]`, { timeout: 60000 }).catch(async (e) => { console.log('travel failed', hs, await page.evaluate(() => ({ chamber: window.__escape.chamber, panel: document.querySelector('[data-testid=panel-title]')?.textContent, game: document.querySelector('[data-testid=game]')?.dataset, w: innerWidth }))); throw e }); await page.waitForTimeout(500) }
 const assign = async (page, pairs) => { for (const [piece, place] of pairs) { await page.click(`[data-piece=${piece}]`); await page.click(`[data-place=${place}]`) } }
 
 // Each page can ask the API for its own view, the way the app does.
 const install = (page, code) => page.evaluate((code) => {
   window.fetchState = () => fetch(`/api/escape/${code}?player=${localStorage.getItem('escape.playerId')}`).then((r) => r.json()).then((d) => d.state)
 }, code)
+
+// DEFEAT=1: the server was started with ESCAPE_TEST_DURATION_MS (a few
+// seconds), so one player can watch the clock run out.
+if (process.env.DEFEAT) {
+  try {
+    const solo = await player()
+    await solo.goto(`${BASE}/escape`)
+    await solo.fill('[data-testid=name-input]', 'Dana')
+    await solo.click('[data-testid=create-btn]')
+    await solo.waitForSelector('[data-testid=lobby]', T)
+    await solo.click('[data-testid=start-btn]')
+    for (let i = 0; i < 3; i++) await solo.click('[data-testid=intro-next]')
+    await solo.waitForSelector('[data-testid=ending][data-result=lost]', { timeout: 60000 })
+    assert((await solo.textContent('[data-testid=timer]')) === '00:00', 'the clock stops at zero')
+    await solo.waitForTimeout(2500)
+    assert((await solo.textContent('[data-testid=ending]')).includes('torches die'), 'defeat screen shown')
+    await shot(solo, '22-defeat')
+    log(`defeat path passed (${checks} checks)`)
+  } finally {
+    await browser.close()
+  }
+  process.exit(process.exitCode ?? 0)
+}
 
 try {
   // --- Create, join by link, join by code ---------------------------------
@@ -207,8 +232,8 @@ try {
   await shot(ana, '13-gods-puzzle')
   await ana.click('[data-testid=pz-submit]')
   await waitSolved(ana, 'gods')
-  await closePanel(beto)
-  await ana.waitForSelector('[data-testid=panel]', { state: 'detached', ...T })
+  // The lever closes the puzzle for whoever had it open, not just the puller.
+  for (const p of [ana, beto]) await p.waitForSelector('[data-testid=panel]', { state: 'detached', ...T })
 
   await hotspot(caro, 'door_tomb')
   assert((await caro.$('[data-testid=escape-scene][data-chamber=tomb]')) === null, 'the tomb door stays shut until the sun reaches it')

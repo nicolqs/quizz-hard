@@ -20,7 +20,12 @@ export const cleanName = (raw: unknown) =>
   typeof raw === 'string' ? raw.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) : ''
 
 export function pack(state: GameState) {
-  return { adv: adventures[state.adventureId], server: adventureServers[state.adventureId] }
+  let adv = adventures[state.adventureId]
+  // Lets the browser test watch the clock run out without waiting an hour.
+  // Ignored on Vercel, so a stray variable cannot shorten a real game.
+  const test = Number(process.env.ESCAPE_TEST_DURATION_MS)
+  if (test > 0 && !process.env.VERCEL) adv = { ...adv, durationMs: test }
+  return { adv, server: adventureServers[state.adventureId] }
 }
 
 export async function respond(store: RoomStore, state: GameState, me: string, now: number, extra: object = {}) {

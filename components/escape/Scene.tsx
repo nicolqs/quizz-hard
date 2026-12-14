@@ -69,7 +69,9 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       setFailed(true)
       return
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    let ratio = Math.min(window.devicePixelRatio, 2)
+    let slow = 0
+    renderer.setPixelRatio(ratio)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.15
     el.appendChild(renderer.domElement)
@@ -291,12 +293,18 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       camera.updateMatrixWorld()
     }
 
-    const clock = new THREE.Clock()
+    // Capped at ~40 frames a second, and a slow idle while a panel covers the
+    // room: torchlight does not need 120Hz, and phones last the full hour.
     let raf = 0
-    const frame = () => {
+    let last = performance.now()
+    const started = last
+    const frame = (nowMs: number) => {
       raf = requestAnimationFrame(frame)
-      const dt = Math.min(clock.getDelta(), 0.1)
-      const t = clock.elapsedTime
+      const since = nowMs - last
+      if (since < (cbRef.current.paused ? 160 : 24)) return
+      last = nowMs
+      const dt = Math.min(since / 1000, 0.1)
+      const t = (nowMs - started) / 1000
       if (pointers.size === 0) {
         look.yaw += look.vyaw
         look.pitch = THREE.MathUtils.clamp(look.pitch + look.vpitch, -1.1, 1.25)
@@ -320,9 +328,18 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       }
       pos.needsUpdate = true
       for (const { prop } of props) prop.tick?.(dt, t)
+      const before = performance.now()
       renderer.render(scene, camera)
+      // A device that cannot keep up gets fewer pixels rather than a slideshow.
+      slow = performance.now() - before > 30 ? slow + 1 : 0
+      if (slow > 20 && ratio > 0.5) {
+        ratio = Math.max(0.5, ratio * 0.7)
+        renderer.setPixelRatio(ratio)
+        resize()
+        slow = 0
+      }
     }
-    frame()
+    raf = requestAnimationFrame(frame)
 
     return () => {
       cancelAnimationFrame(raf)

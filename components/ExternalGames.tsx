@@ -34,6 +34,19 @@ export function ExternalGames() {
         </span>
       </Link>
 
+      <Link
+        href="/escape"
+        className="mt-2 flex items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3 transition hover:border-amber-400/70"
+      >
+        <span className="text-2xl">🏺</span>
+        <span className="min-w-0">
+          <span className="block font-semibold text-amber-300">The Lost Chamber</span>
+          <span className="block text-xs text-white/60">
+            Co-op escape room in a pyramid: 2–8 players, 60 minutes, English / Español
+          </span>
+        </span>
+      </Link>
+
       <p className="mt-4 text-sm text-white/70">More of Nico&apos;s games. These open in a new tab.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {externalGames.map((game) => (

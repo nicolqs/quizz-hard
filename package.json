@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "escape:logic": "tsx --conditions=react-server scripts/escape-logic.mts",
+    "escape:e2e": "node scripts/escape.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
