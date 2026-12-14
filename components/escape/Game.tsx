@@ -260,21 +260,24 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black font-serif text-amber-50" data-testid="game" data-unlocked={state.unlocked.join(' ')} data-solved={state.solved.join(' ')}>
-      <Scene chamber={chamber} view={view} initialYaw={initialYaw} onHotspot={onHotspot} label={label} paused={modal !== null || !playing} />
+      {/* Walking through a door: the room pushes in as it goes dark, and settles back as the next one appears. */}
+      <div className={`absolute inset-0 transition-transform ease-in ${fade ? 'scale-[1.12] duration-[380ms]' : 'scale-100 duration-700 ease-out'}`}>
+        <Scene chamber={chamber} view={view} initialYaw={initialYaw} onHotspot={onHotspot} label={label} paused={modal !== null || !playing} />
+      </div>
       <div className="pointer-events-none absolute inset-0 escape-vignette" />
-      <div className={`pointer-events-none absolute inset-0 bg-black transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`} />
+      <div className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(0,0,0,0.75),#000_70%)] transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`} />
 
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <div className="pointer-events-auto rounded-lg border border-amber-600/40 bg-black/60 px-3 py-1.5 backdrop-blur">
+        <div className="escape-plate pointer-events-auto rounded-md px-3 py-1.5">
           <div className="text-[0.65rem] uppercase tracking-[0.2em] text-amber-400/80">{t('adv.title')}</div>
           <div className="text-sm sm:text-base" data-testid="chamber-name">{t(`chamber.${chamberId}`)}</div>
         </div>
-        <div className={`pointer-events-auto rounded-lg border px-4 py-1.5 text-center backdrop-blur ${low ? 'border-red-500/70 bg-red-950/70 text-red-200' : 'border-amber-600/40 bg-black/60'}`}>
-          <div className={`font-mono text-2xl font-bold tabular-nums sm:text-3xl ${low && playing ? 'animate-pulse' : ''}`} data-testid="timer">{clock(remaining)}</div>
+        <div className={`pointer-events-auto rounded-lg border px-4 py-1.5 text-center backdrop-blur ${low ? 'border-red-500/70 bg-red-950/70 text-red-200' : 'escape-plate'}`}>
+          <div className={`text-2xl font-bold sm:text-3xl ${low ? 'font-mono tabular-nums' : 'escape-engraved'} ${low && playing ? 'animate-pulse' : ''}`} data-testid="timer">{clock(remaining)}</div>
         </div>
         <div className="pointer-events-auto flex flex-col items-end gap-2">
           <LangToggle />
-          <button type="button" aria-label={t('ui.sound')} aria-pressed={!muted} className="grid h-9 w-9 place-items-center rounded-full border border-amber-500/50 bg-black/60 text-base backdrop-blur" onClick={() => { setMuted(!isMuted()); setMutedState(isMuted()) }}>{muted ? '🔇' : '🔊'}</button>
+          <button type="button" aria-label={t('ui.sound')} aria-pressed={!muted} className="escape-plate grid h-9 w-9 place-items-center rounded-full text-base" onClick={() => { setMuted(!isMuted()); setMutedState(isMuted()) }}>{muted ? '🔇' : '🔊'}</button>
         </div>
       </header>
 
@@ -282,7 +285,7 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
         {state.players.map((p) => {
           const on = p.id === state.me || state.online.includes(p.id)
           return (
-            <div key={p.id} className={`flex items-center gap-1.5 rounded-full bg-black/50 px-2 py-0.5 text-xs ${on ? 'text-amber-100' : 'text-amber-100/40'}`}>
+            <div key={p.id} className={`escape-plate flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs ${on ? 'text-amber-100' : 'text-amber-100/40'}`}>
               <span className={`h-2 w-2 rounded-full ${on ? 'bg-emerald-400' : 'bg-zinc-600'}`} />{p.name}{!on && <span className="italic"> · {t('ui.offline')}</span>}
             </div>
           )
@@ -297,17 +300,17 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
       <footer className="pointer-events-none absolute inset-x-0 bottom-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <p className="mb-2 text-center text-xs text-amber-100/50 [text-shadow:0_1px_3px_#000]">{t('ui.look')}</p>
         <div className="flex items-end justify-between gap-2">
-          <div className="pointer-events-auto min-w-0 flex-1 rounded-xl border border-amber-600/40 bg-black/60 p-2 backdrop-blur" data-testid="inventory">
+          <div className="escape-satchel pointer-events-auto min-w-0 flex-1 rounded-xl p-2" data-empty={state.inventory.length === 0} data-testid="inventory">
             <div className="mb-1 px-1 text-[0.65rem] uppercase tracking-[0.2em] text-amber-400/80">{t('ui.inventory')}</div>
             <div className="flex min-h-[3rem] gap-1.5 overflow-x-auto">
               {state.inventory.map((item) => (
-                <button key={item} type="button" data-item={item} title={t(`item.${item}`)} onClick={() => { sfx.page(); setModal({ kind: 'item', id: item }) }} className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-amber-500/50 bg-gradient-to-b from-[#4a3620] to-[#22170a] text-amber-200 active:scale-95">
+                <button key={item} type="button" data-item={item} title={t(`item.${item}`)} onClick={() => { sfx.page(); setModal({ kind: 'item', id: item }) }} className="escape-slot grid h-12 w-12 shrink-0 place-items-center rounded-full text-amber-200 active:scale-95">
                   <Glyph name={adv.items[item]?.glyph ?? 'scroll'} size={30} filled />
                 </button>
               ))}
             </div>
           </div>
-          <button type="button" data-testid="notebook-btn" onClick={() => { sfx.page(); setSeenClues(true); setModal({ kind: 'notebook' }) }} className="pointer-events-auto relative flex h-[4.6rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-amber-500/60 bg-gradient-to-b from-[#6a4a22] to-[#2e1f0c] px-3 text-amber-100 shadow-lg active:scale-95">
+          <button type="button" data-testid="notebook-btn" onClick={() => { sfx.page(); setSeenClues(true); setModal({ kind: 'notebook' }) }} className="escape-satchel pointer-events-auto relative flex h-[4.6rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-amber-100 active:scale-95">
             <Glyph name="scroll" size={28} />
             <span className="text-[0.7rem] leading-none">{t('ui.notebook')}</span>
             {!seenClues && state.myClues.length > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-red-600 text-xs font-bold text-white">{state.myClues.length}</span>}

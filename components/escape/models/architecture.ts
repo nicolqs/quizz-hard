@@ -87,7 +87,7 @@ export function buildArchitecture(theme: { accent: string; light: string }, seed
   const len = dir.length()
   const shafts: THREE.Mesh[] = []
   const fade = shaftTexture()
-  for (const [r0, r1, o] of [[0.2, 0.6, 0.04], [0.14, 0.4, 0.05], [0.08, 0.22, 0.06]] as const) {
+  for (const [r0, r1, o] of [[0.18, 0.5, 0.022], [0.12, 0.34, 0.03], [0.07, 0.18, 0.04]] as const) {
     const cone = new THREE.Mesh(
       new THREE.CylinderGeometry(r0, r1, len, 24, 1, true),
       new THREE.MeshBasicMaterial({ color: '#cfe0ff', map: fade, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
@@ -98,11 +98,11 @@ export function buildArchitecture(theme: { accent: string; light: string }, seed
     shafts.push(cone)
     g.add(cone)
   }
-  const pool = new THREE.SpotLight('#cfe0ff', 26, len + 2, 0.24, 0.7, 1.2)
+  const pool = new THREE.SpotLight('#ffe6bf', 16, len + 2, 0.24, 0.7, 1.2)
   pool.position.copy(wellAt)
   pool.target.position.copy(target)
   g.add(pool, pool.target)
-  const spot = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(210,225,255,0.5)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.35 }))
+  const spot = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(210,225,255,0.5)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.2 }))
   spot.scale.set(2.2, 0.7, 1)
   spot.position.copy(target).setY(0.05)
   g.add(spot)

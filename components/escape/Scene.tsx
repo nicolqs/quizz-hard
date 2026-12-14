@@ -333,8 +333,10 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
       },
     }
 
+    // A slow breath in the view, so the room never sits frozen.
+    let sway = 0
     function apply() {
-      camera.rotation.set(look.pitch, -look.yaw, 0)
+      camera.rotation.set(look.pitch + Math.sin(sway * 0.5) * 0.004, -look.yaw + Math.sin(sway * 0.35) * 0.006, Math.sin(sway * 0.27) * 0.0025)
       // Portrait phones get a wider vertical field so the room is not a slit.
       camera.fov = camera.aspect < 1 ? Math.min(look.fov * 1.25, 95) : look.fov
       camera.updateProjectionMatrix()
@@ -359,6 +361,7 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
         look.vyaw *= 0.9
         look.vpitch *= 0.9
       }
+      sway = t
       apply()
       for (const tc of torches) {
         const f = 0.82 + Math.sin(t * 11 + tc.phase) * 0.08 + Math.sin(t * 23.7 + tc.phase * 2) * 0.06 + (Math.random() - 0.5) * 0.08

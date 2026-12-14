@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Hotspot, PublicState } from '@/lib/escape/engine/types'
-import { goldMaterial, stoneMaterial } from './materials'
+import { goldMaterial, inlayMaterial, stoneMaterial } from './materials'
 import { glowTexture, starDiscTexture, steleTexture } from './textures'
 
 // Every object in the chambers, built from primitives. A prop sits with its
@@ -336,45 +336,94 @@ function mirrors(): Prop {
 
 function sarcophagus(): Prop {
   const g = new THREE.Group()
-  const blue = new THREE.MeshStandardMaterial({ color: '#2a56b0', roughness: 0.45, emissive: '#10285e', emissiveIntensity: 0.7 })
-  // Large gold surfaces: less glow than the small trinkets, so the form reads.
-  const au = new THREE.MeshStandardMaterial({ color: '#d9a13a', roughness: 0.45, metalness: 0.2, emissive: '#5a3300', emissiveIntensity: 0.3 })
-  const trim = gold()
-  // Stone plinth, then the painted coffin trough with a blue band.
-  g.add(box(3, 0.3, 1.3, stone('#8f7248'), 0, 0.15, 0), box(2.7, 0.6, 1.05, stone('#c4a26a', 0.8), 0, 0.6, 0))
-  g.add(box(2.72, 0.1, 1.07, blue, 0, 0.78, 0), box(2.72, 0.05, 1.07, trim, 0, 0.47, 0))
-  const lid = new THREE.Group()
-  lid.position.y = 0.9
-  lid.add(box(2.74, 0.1, 1.09, au, 0, 0.05, 0))
-  // The body: a rounded lid banded in blue, narrowing towards the feet.
-  // A cylinder lying along the coffin, flattened; its lower half is hidden inside.
-  const half = (r: number, len: number, m: THREE.Material, x: number, squash = 0.55) => {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 28), m)
-    c.rotation.z = Math.PI / 2
-    c.scale.x = squash
-    c.position.set(x, 0.1, 0)
-    return c
+  const lapis = inlayMaterial('#1d3f8f')
+  const carnelian = inlayMaterial('#9a2f1c')
+  const au = gold()
+  const face = goldMaterial('#e8b860', 0.55)
+  const granite = stone('#5e5246', 0.8)
+  // A stepped plinth and an open granite trough, its rim slightly proud.
+  g.add(box(3.3, 0.14, 1.7, stone('#6e5a42'), 0, 0.07, 0), box(3.1, 0.14, 1.5, stone('#7a6448'), 0, 0.21, 0))
+  const L = 2.9, W = 1.3, Hh = 0.74, T = 0.13, y0 = 0.28
+  g.add(
+    box(L, 0.1, W, granite, 0, y0 + 0.05, 0),
+    box(L, Hh, T, granite, 0, y0 + Hh / 2, W / 2 - T / 2),
+    box(L, Hh, T, granite, 0, y0 + Hh / 2, -W / 2 + T / 2),
+    box(T, Hh, W - 2 * T, granite, L / 2 - T / 2, y0 + Hh / 2, 0),
+    box(T, Hh, W - 2 * T, granite, -L / 2 + T / 2, y0 + Hh / 2, 0),
+  )
+  const rim = stone('#6e6050', 0.75)
+  g.add(box(L + 0.08, 0.07, 0.2, rim, 0, y0 + Hh, W / 2 - 0.08), box(L + 0.08, 0.07, 0.2, rim, 0, y0 + Hh, -W / 2 + 0.08))
+  g.add(box(0.2, 0.07, W - 0.24, rim, L / 2 - 0.08, y0 + Hh, 0), box(0.2, 0.07, W - 0.24, rim, -L / 2 + 0.08, y0 + Hh, 0))
+  // Carved text on the long side facing the room, picked out in dark paint.
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.3, Hh - 0.3), new THREE.MeshStandardMaterial({ map: steleTexture(77), transparent: true, opacity: 0.45, roughness: 0.9, depthWrite: false }))
+  panel.position.set(0, y0 + Hh / 2, W / 2 + 0.002)
+  g.add(panel)
+  // A low bier inside carries the coffin.
+  g.add(box(2.3, 0.5, 0.8, stone('#5a4a38'), 0, y0 + 0.35, 0))
+
+  // The coffin: a body of revolution laid along the trough, then flattened.
+  // Profile from the feet (0) to the crown of the headdress (2.1).
+  const prof: [number, number][] = [
+    [0, 0], [0.15, 0.01], [0.19, 0.08], [0.2, 0.2], [0.22, 0.45], [0.27, 0.75], [0.31, 1.0], [0.34, 1.2],
+    [0.37, 1.38], [0.39, 1.48], [0.36, 1.56], [0.3, 1.62], [0.37, 1.7], [0.39, 1.82], [0.36, 1.95], [0.25, 2.05], [0, 2.1],
+  ]
+  const rAt = (y: number) => {
+    for (let i = 1; i < prof.length; i++) if (y <= prof[i][1]) { const [r0, y0p] = prof[i - 1], [r1, y1p] = prof[i]; return r0 + ((r1 - r0) * (y - y0p)) / (y1p - y0p) }
+    return 0
   }
-  lid.add(half(0.5, 1.9, au, 0.35))
-  for (let i = 0; i < 6; i++) lid.add(half(0.505, 0.07, blue, -0.45 + i * 0.32))
-  // Feet turned up at one end, the striped headdress and mask at the other.
-  lid.add(box(0.16, 0.42, 0.7, au, 1.28, 0.26, 0))
-  const hood = half(0.52, 0.62, blue, -0.98, 0.75)
-  lid.add(hood)
-  for (let i = 0; i < 3; i++) lid.add(half(0.527, 0.06, trim, -1.18 + i * 0.2, 0.75))
-  const mask = ball(0.24, trim, -1.0, 0.42, 0)
-  mask.scale.set(0.85, 0.6, 0.95)
-  lid.add(mask, box(0.06, 0.22, 0.08, blue, -0.78, 0.36, 0))
-  // Three seal sockets along the near side, each ringed in gold.
+  const body = (from: number, to: number, m: THREE.Material, grow = 0, steps = 10) => {
+    const pts: THREE.Vector2[] = []
+    for (let i = 0; i <= steps; i++) { const y = from + ((to - from) * i) / steps; pts.push(new THREE.Vector2(rAt(y) + grow, y)) }
+    return new THREE.Mesh(new THREE.LatheGeometry(pts, 48), m)
+  }
+  const lid = new THREE.Group()
+  const coffin = new THREE.Group()
+  coffin.rotation.z = Math.PI / 2 // feet towards +x, head towards -x
+  coffin.position.set(1.05, 0, 0)
+  coffin.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 64), au))
+  // Striped headdress (nemes): lapis bands between the gold.
+  for (let y = 1.66; y < 2.0; y += 0.07) coffin.add(body(y, y + 0.035, lapis, 0.004, 2))
+  // Broad collar: rows of lapis, carnelian and gold.
+  ;[[1.4, lapis], [1.44, carnelian], [1.48, lapis], [1.52, carnelian]].forEach(([y, m]) => coffin.add(body(y as number, (y as number) + 0.03, m as THREE.Material, 0.005, 2)))
+  // Feathered wings wrapped around the legs: thin alternating bands.
+  for (let y = 0.35; y < 1.3; y += 0.1) coffin.add(body(y, y + 0.025, y % 0.2 < 0.1 ? lapis : carnelian, 0.004, 2))
+  const shell = new THREE.Group()
+  shell.add(coffin)
+  shell.scale.set(1, 0.55, 1) // flattened top to bottom
+  lid.add(shell)
+  const top = (x: number) => rAt(1.05 - x) * 0.55 // height of the lid's surface above its axis
+
+  // Face, chin beard, crossed arms with crook and flail.
+  const head = ball(0.17, face, -0.78, top(-0.78) - 0.02, 0)
+  head.scale.set(0.9, 0.55, 0.85)
+  const beard = cyl(0.025, 0.035, 0.18, lapis, -0.56, top(-0.56) + 0.02, 0)
+  beard.rotation.z = Math.PI / 2.4
+  lid.add(head, beard)
+  for (const side of [-1, 1]) {
+    const arm = box(0.5, 0.06, 0.09, au, -0.1, top(-0.1) + 0.02, side * 0.08)
+    arm.rotation.y = side * 0.55
+    const fist = ball(0.055, au, -0.32, top(-0.32) + 0.04, -side * 0.12)
+    const staff = cyl(0.016, 0.016, 0.62, side < 0 ? lapis : au, -0.45, top(-0.45) + 0.08, -side * 0.12)
+    staff.rotation.z = Math.PI / 2
+    staff.rotation.y = side * 0.35
+    lid.add(arm, fist, staff)
+  }
+  const crook = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 16, Math.PI * 1.3), lapis)
+  crook.position.set(-0.76, top(-0.45) + 0.08, 0.2)
+  crook.rotation.x = Math.PI / 2
+  lid.add(crook)
+  lid.position.y = 1.05 // the body rises just proud of the rim
+
+  // Three seal sockets down the body, each ringed in gold.
   const seals: THREE.Mesh[] = []
   for (let i = 0; i < 3; i++) {
-    const x = -0.55 + i * 0.55
-    const s = cyl(0.085, 0.085, 0.03, new THREE.MeshStandardMaterial({ color: '#2a1c0c', emissive: '#ffb040', emissiveIntensity: 0, roughness: 0.4 }), x, 0.05, 0.55)
-    s.rotation.x = Math.PI / 2
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.014, 8, 24), trim)
-    rim.position.set(x, 0.05, 0.56)
+    const x = 0.1 + i * 0.38
+    const s = cyl(0.07, 0.07, 0.03, new THREE.MeshStandardMaterial({ color: '#2a1c0c', emissive: '#ffb040', emissiveIntensity: 0, roughness: 0.4 }), x, top(x) + 0.01, 0)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.014, 8, 24), au)
+    ring.rotation.x = Math.PI / 2
+    ring.position.set(x, top(x) + 0.02, 0)
     seals.push(s)
-    lid.add(s, rim)
+    lid.add(s, ring)
   }
   g.add(lid)
   // The way out, behind the coffin: dark until the lid moves.
@@ -393,9 +442,9 @@ function sarcophagus(): Prop {
     tick: (dt, t) => {
       seals.forEach((s, i) => ((s.material as THREE.MeshStandardMaterial).emissiveIntensity = sealed * (1.6 + Math.sin(t * 3 + i) * 0.5)))
       // The lid slides off the far side, away from the players.
-      lid.position.z = ease(lid.position.z, won * -0.95, dt, 0.8)
-      lid.position.y = ease(lid.position.y, 0.9 - won * 0.25, dt, 0.8)
-      lid.rotation.x = ease(lid.rotation.x, won * -0.5, dt, 0.8)
+      lid.position.z = ease(lid.position.z, won * -0.9, dt, 0.8)
+      lid.position.y = ease(lid.position.y, 1.05 + won * 0.5, dt, 0.8)
+      lid.rotation.x = ease(lid.rotation.x, won * -0.35, dt, 0.8)
       exit.scale.setScalar(ease(exit.scale.x, 0.1 + won * 9, dt, 0.7))
       ;(beam.material as THREE.MeshBasicMaterial).opacity = ease((beam.material as THREE.MeshBasicMaterial).opacity, won * 0.35, dt, 0.7)
     },
