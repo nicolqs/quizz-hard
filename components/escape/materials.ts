@@ -193,7 +193,7 @@ function figureStamp(s: number, woman: boolean, accent: string, mode: 'colour' |
     // Pigment lost to three thousand years: flakes, more of them low down.
     const rand = rng(seed)
     ctx.globalCompositeOperation = 'destination-out'
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 700; i++) {
       const y = Math.pow(rand(), 0.7) * s
       ctx.fillStyle = `rgba(0,0,0,${0.2 + rand() * 0.6})`
       const r = 1 + rand() * s * 0.012
@@ -318,7 +318,7 @@ export function wallSurface(base: string, accent: string, seed: number, scale: n
     if (n % 4 === 3 && x + 300 < W) {
       // A plastered panel with one figure, facing alternately left and right.
       const pw = 290
-      c.fillStyle = 'rgba(198,168,118,0.8)'
+      c.fillStyle = 'rgba(190,160,112,0.38)'
       c.fillRect(x - 12, 416, pw, 440)
       h.fillStyle = 'rgba(172,172,172,0.9)'
       h.fillRect(x - 12, 416, pw, 440)
@@ -328,6 +328,8 @@ export function wallSurface(base: string, accent: string, seed: number, scale: n
         ctx.save()
         ctx.translate(flip ? x + pw - 30 : x + 4, 432)
         ctx.scale((flip ? -1 : 1) / scale, 1 / scale)
+        // Old pigment: thin, soaked into the stone, never a clean flat colour.
+        if (ctx === c) { ctx.globalAlpha = 0.72; ctx.globalCompositeOperation = 'multiply' }
         ctx.drawImage(img, 0, 0)
         ctx.restore()
       }
