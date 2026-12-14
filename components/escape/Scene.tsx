@@ -14,7 +14,7 @@ const rad = THREE.MathUtils.degToRad
 /** Where yaw degrees (clockwise from north) lands at a given radius. */
 const at = (yaw: number, r: number, y = 0) => new THREE.Vector3(Math.sin(rad(yaw)) * r, y, -Math.cos(rad(yaw)) * r)
 
-const DIST: Record<string, number> = { door: R - 0.42, passage: R - 0.42, niche: R - 0.18, starmap: R - 0.1, stele: R - 0.55, mirrors: R - 0.7 }
+const DIST: Record<string, number> = { door: R - 0.42, passage: R - 0.42, niche: R - 0.18, starmap: R - 0.38, stele: R - 0.55, mirrors: R - 0.7 }
 
 /** Torches go wherever the wall is emptiest, so they never sit behind a prop. */
 function torchYaws(chamber: ChamberDef, count: number) {
@@ -270,7 +270,7 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
     // For the end-to-end test: turn to an object and report where it is on screen.
     ;(window as unknown as Record<string, unknown>).__escapeScene = {
       ids: () => props.map((p) => p.id),
-      aim: (id: string) => {
+      aim: (id: string, pitch?: number) => {
         const hs = chamber.hotspots.find((h) => h.id === id)
         if (!hs) return null
         look.yaw = rad(hs.yaw)
@@ -278,6 +278,7 @@ export default function Scene({ chamber, view, initialYaw, onHotspot, label, pau
         const box = new THREE.Box3().setFromObject(props.find((p) => p.id === id)!.prop.group)
         const c = box.getCenter(new THREE.Vector3())
         look.pitch = Math.atan2(c.y - EYE, Math.hypot(c.x, c.z))
+        if (pitch !== undefined) look.pitch = rad(pitch)
         apply()
         const v = c.project(camera)
         const rect = dom.getBoundingClientRect()

@@ -209,7 +209,8 @@ function stele(seed: number): Prop {
   const side = stone('#b3915f')
   const slab = new THREE.Mesh(new THREE.BoxGeometry(1, 1.7, 0.22), [side, side, side, side, face, side])
   slab.position.y = 0.95
-  const cap = cyl(0.5, 0.5, 0.22, side, 0, 1.8, 0, 24)
+  // Slightly thinner than the slab, so the two faces never fight for the same depth.
+  const cap = cyl(0.5, 0.5, 0.2, side, 0, 1.8, 0, 24)
   cap.rotation.x = Math.PI / 2
   g.add(slab, cap, box(1.3, 0.14, 0.5, side, 0, 0.07, 0))
   return { group: g }
@@ -347,10 +348,10 @@ function sarcophagus(): Prop {
   lid.position.y = 0.9
   lid.add(box(2.74, 0.1, 1.09, au, 0, 0.05, 0))
   // The body: a rounded lid banded in blue, narrowing towards the feet.
+  // A cylinder lying along the coffin, flattened; its lower half is hidden inside.
   const half = (r: number, len: number, m: THREE.Material, x: number, squash = 0.55) => {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 24, 1, false, 0, Math.PI), m)
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 28), m)
     c.rotation.z = Math.PI / 2
-    c.rotation.y = Math.PI / 2
     c.scale.x = squash
     c.position.set(x, 0.1, 0)
     return c
@@ -392,8 +393,10 @@ function sarcophagus(): Prop {
     sync: (v) => { sealed = v.solved.includes('seals') ? 1 : 0; won = v.status === 'won' ? 1 : 0 },
     tick: (dt, t) => {
       seals.forEach((s, i) => ((s.material as THREE.MeshStandardMaterial).emissiveIntensity = sealed * (1.6 + Math.sin(t * 3 + i) * 0.5)))
-      lid.position.z = ease(lid.position.z, won * 1.1, dt, 0.8)
-      lid.rotation.x = ease(lid.rotation.x, won * 0.35, dt, 0.8)
+      // The lid slides off the far side, away from the players.
+      lid.position.z = ease(lid.position.z, won * -0.95, dt, 0.8)
+      lid.position.y = ease(lid.position.y, 0.9 - won * 0.25, dt, 0.8)
+      lid.rotation.x = ease(lid.rotation.x, won * -0.5, dt, 0.8)
       exit.scale.setScalar(ease(exit.scale.x, 0.1 + won * 9, dt, 0.7))
       ;(beam.material as THREE.MeshBasicMaterial).opacity = ease((beam.material as THREE.MeshBasicMaterial).opacity, won * 0.35, dt, 0.7)
     },
