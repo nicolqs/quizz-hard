@@ -32,15 +32,14 @@ export const lostChamber: Adventure = {
       id: 'entrance',
       theme: { wall: '#b08a56', accent: '#2f6f8f', light: '#ffb878', ceiling: 'stone' },
       paintings: entrancePaintings,
-      // A torch-lit corridor: steps at the far end, pots and blocks along the walls.
+      // Painted corridor: a plain stone coffin, a dark passage beyond, carved pillars both sides.
       backdrop: {
         src: '/escape/pano/entrance',
         spots: {
-          door_gods: { x: 0.5, y: 0.55, r: 0.09 }, urn: { x: 0.25, y: 0.8 }, stele: { x: 0.13, y: 0.42, r: 0.1 }, basket: { x: 0.6, y: 0.64 },
-          chest: { x: 0.07, y: 0.72, r: 0.09 }, flagstone: { x: 0.46, y: 0.9 }, altar: { x: 0.68, y: 0.84 }, niche: { x: 0.76, y: 0.45, r: 0.1 },
+          door_gods: { x: 0.45, y: 0.42, r: 0.1 }, urn: { x: 0.08, y: 0.66 }, stele: { x: 0.93, y: 0.5, r: 0.09 }, basket: { x: 0.78, y: 0.62 },
+          chest: { x: 0.47, y: 0.68, r: 0.08 }, flagstone: { x: 0.86, y: 0.93 }, altar: { x: 0.46, y: 0.87, r: 0.09 }, niche: { x: 0.27, y: 0.4, r: 0.08 },
         },
-        frieze: { x0: 0.04, x1: 0.96, y: 0.1, size: 0.035, stagger: 0.05 },
-        flames: [{ x: 0.245, y: 0.38 }, { x: 0.68, y: 0.42 }, { x: 0.365, y: 0.48, r: 0.1 }, { x: 0.57, y: 0.51, r: 0.1 }],
+        frieze: { x0: 0.03, x1: 0.97, y: 0.15, size: 0.045, stagger: 0.06 },
       },
       hotspots: [
         { id: 'door_gods', prop: 'door', yaw: 0, action: { type: 'door', to: 'gods', puzzle: 'cartouche' } },
@@ -57,15 +56,16 @@ export const lostChamber: Adventure = {
       id: 'gods',
       theme: { wall: '#a8804f', accent: '#b8862b', light: '#ffbe80', ceiling: 'stone' },
       paintings: compass,
-      // A sunlit pillared hall: figures in wall niches, a dark doorway on the left.
+      // Pillared hall: statues in wall niches, a carved coffin, daylight from a passage on the right.
       backdrop: {
         src: '/escape/pano/gods',
         spots: {
-          door_tomb: { x: 0.12, y: 0.45, r: 0.1 }, numerals: { x: 0.035, y: 0.3 }, statue_horus: { x: 0.37, y: 0.33 }, statue_thoth: { x: 0.5, y: 0.37 },
-          statue_ra: { x: 0.73, y: 0.33 }, scales: { x: 0.72, y: 0.55 }, statue_anubis: { x: 0.95, y: 0.33 }, mirrors: { x: 0.87, y: 0.76, r: 0.09 },
-          door_entrance: { x: 0.93, y: 0.56 },
+          door_tomb: { x: 0.82, y: 0.45, r: 0.09 }, numerals: { x: 0.05, y: 0.4, r: 0.07 }, statue_horus: { x: 0.125, y: 0.42, r: 0.05 }, statue_thoth: { x: 0.125, y: 0.55, r: 0.05 },
+          statue_ra: { x: 0.285, y: 0.48, r: 0.05 }, scales: { x: 0.55, y: 0.7, r: 0.1 }, statue_anubis: { x: 0.285, y: 0.6, r: 0.05 }, mirrors: { x: 0.79, y: 0.95, r: 0.06 },
+          door_entrance: { x: 0.3, y: 0.92, r: 0.07 },
         },
-        frieze: { x0: 0.3, x1: 0.98, y: 0.13, size: 0.04 },
+        frieze: { x0: 0.42, x1: 0.78, y: 0.31, size: 0.045 },
+        flames: [{ x: 0.07, y: 0.79, r: 0.1 }, { x: 0.26, y: 0.76, r: 0.1 }, { x: 0.85, y: 0.77, r: 0.1 }, { x: 0.79, y: 0.92, r: 0.14 }],
       },
       hotspots: [
         { id: 'door_tomb', prop: 'door', yaw: 0, action: { type: 'door', to: 'tomb' } },
@@ -88,15 +88,15 @@ export const lostChamber: Adventure = {
         { glyph: 'ibis', yaw: 220, y: 3.3, size: 0.8, color: '#9c3b2a' },
         { glyph: 'sun', yaw: 320, y: 3.3, size: 0.8, color: '#d98a2b' },
       ],
-      // The burial chamber: the coffin in its stone trough, jars and treasure around it.
+      // The burial chamber: the gold coffin in its stone trough, candles and jars behind.
       backdrop: {
         src: '/escape/pano/tomb',
         spots: {
-          sarcophagus: { x: 0.42, y: 0.56, r: 0.13 }, jars: { x: 0.1, y: 0.7, r: 0.09 }, mural: { x: 0.2, y: 0.25, r: 0.1 },
-          starmap: { x: 0.3, y: 0.05 }, door_gods_back: { x: 0.55, y: 0.13 },
+          sarcophagus: { x: 0.7, y: 0.32, r: 0.12 }, jars: { x: 0.03, y: 0.37, r: 0.06 }, mural: { x: 0.17, y: 0.15, r: 0.08 },
+          starmap: { x: 0.8, y: 0.14, r: 0.06 }, door_gods_back: { x: 0.94, y: 0.75, r: 0.07 },
         },
-        frieze: { x0: 0.06, x1: 0.5, y: 0.085, size: 0.03 },
-        flames: [{ x: 0.01, y: 0.25 }, { x: 0.52, y: 0.25, r: 0.12 }, { x: 0.6, y: 0.26, r: 0.12 }],
+        frieze: { x0: 0.28, x1: 0.55, y: 0.13, size: 0.045 },
+        flames: [{ x: 0.055, y: 0.13, r: 0.1 }, { x: 0.6, y: 0.05, r: 0.1 }, { x: 0.89, y: 0.08, r: 0.1 }],
       },
       hotspots: [
         { id: 'sarcophagus', prop: 'sarcophagus', yaw: 0, dist: 3.1, scale: 0.9, action: { type: 'puzzle', puzzle: 'seals', next: 'final' } },
