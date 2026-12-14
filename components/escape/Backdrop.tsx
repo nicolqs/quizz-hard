@@ -135,7 +135,13 @@ export default function Backdrop({ chamber, backdrop, image, depth, view, onHots
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glint, blending: THREE.AdditiveBlending, transparent: true, depthTest: false }))
       sprite.position.copy(place(s.x, s.y, 2))
       scene.add(sprite)
-      return { id: h.id, x: s.x, y: s.y, r: s.r ?? 0.07, sprite, phase: i * 1.3, done: false }
+      // Its name, always on show, so nobody has to guess what a glow is.
+      const tag = document.createElement('div')
+      tag.className = 'pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full border border-amber-500/40 bg-black/65 px-2 py-0.5 font-serif text-[0.7rem] text-amber-100 shadow sm:text-xs'
+      tag.dataset.mark = h.id
+      tag.textContent = cbRef.current.label(h.id)
+      el.appendChild(tag)
+      return { id: h.id, x: s.x, y: s.y, r: s.r ?? 0.07, sprite, phase: i * 1.3, done: false, tag }
     })
     syncRef.current = () => {
       const v = viewRef.current
@@ -296,7 +302,14 @@ export default function Backdrop({ chamber, backdrop, image, depth, view, onHots
       frameView()
       look.x -= sx; look.y -= sy
       uniforms.time.value = t
+      const W = el.clientWidth, Hh = el.clientHeight
       for (const m of marks) {
+        const p = place(m.x, m.y, 0)
+        const sx = ((p.x - camera.left) / (camera.right - camera.left)) * W
+        const sy = ((camera.top - p.y) / (camera.top - camera.bottom)) * Hh
+        m.tag.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy + 14)}px) translateX(-50%)`
+        m.tag.style.opacity = cbRef.current.paused ? '0' : m.done ? '0.35' : '1'
+        m.tag.textContent = (m.done ? '✓ ' : '') + cbRef.current.label(m.id)
         const on = m.id === lit ? 1.7 : 1
         const pulse = 0.75 + Math.sin(t * 2.2 + m.phase) * 0.25
         m.sprite.scale.setScalar((m.done ? 0.05 : 0.085) * on * (0.9 + pulse * 0.2))
@@ -319,6 +332,7 @@ export default function Backdrop({ chamber, backdrop, image, depth, view, onHots
       ro.disconnect()
       window.removeEventListener('keydown', onKey)
       syncRef.current = () => {}
+      marks.forEach((m) => m.tag.remove())
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh
         mesh.geometry?.dispose?.()

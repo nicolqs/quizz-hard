@@ -80,6 +80,10 @@ export interface Adventure {
   chambers: ChamberDef[]
   puzzles: PuzzleDef[]
   items: Record<string, { glyph: string }>
+  /** Clue texts shown inside each puzzle panel (i18n keys), so no puzzle needs the whole team's notebooks. */
+  guide?: Record<string, string[]>
+  /** Steps listed for each chamber in the HUD: a puzzle id, or `found:<id,id,...>` for things to collect. */
+  goals?: Record<string, string[]>
 }
 
 /** Server half of an adventure. Never imported by client code. */

@@ -63,12 +63,11 @@ function Dial({ def, submit, busy }: PuzzleProps) {
   }
   return (
     <div>
-      <div className="mb-3 flex justify-center gap-3 text-amber-300/70">
-        {(def.config!.symbols as string[]).map((s) => <Glyph key={s} name={s} size={26} />)}
-      </div>
       <div className="flex justify-center gap-2 sm:gap-3">
         {digits.map((d, i) => (
           <div key={i} className="flex flex-col items-center gap-1.5">
+            {/* Each ring is the count of this sign on the walls. */}
+            <div className="grid h-9 place-items-center text-amber-300" data-ring-sign={(def.config!.symbols as string[])[i]}><Glyph name={(def.config!.symbols as string[])[i]} size={30} /></div>
             <button type="button" aria-label="+" className={`${btnGhost} h-10 w-14 !p-0 text-lg`} onClick={() => turn(i, 1)} data-testid={`dial-up-${i}`}>▲</button>
             <div className={`${stoneTile} h-16 w-14 font-serif text-4xl font-bold`} data-testid={`dial-${i}`}>{d}</div>
             <button type="button" aria-label="-" className={`${btnGhost} h-10 w-14 !p-0 text-lg`} onClick={() => turn(i, -1)}>▼</button>
@@ -80,13 +79,16 @@ function Dial({ def, submit, busy }: PuzzleProps) {
   )
 }
 
-function Order({ def, submit, busy }: PuzzleProps) {
+function Order({ def, state, submit, busy }: PuzzleProps) {
   const { t } = useLang()
   const tiles = def.config!.tiles as string[]
   const slots = def.config!.slots as number
+  const sounds = (def.config!.sounds ?? {}) as Record<string, string>
+  const name = (state.itemData.rubbing as { name: string } | undefined)?.name
   const [picked, setPicked] = useState<string[]>([])
   return (
     <div>
+      {name && <p className="mb-3 text-center text-sm text-amber-200/80">{t('ui.spell')} <span className="ml-1 font-serif text-2xl tracking-[0.35em] text-amber-300">{name}</span></p>}
       <div className="mx-auto flex w-fit gap-1.5 rounded-[2rem] border-2 border-amber-500/60 bg-black/40 px-4 py-3 sm:gap-2">
         {Array.from({ length: slots }, (_, i) => (
           <button key={i} type="button" className={`${picked[i] ? stoneTile : slot} h-12 w-12 sm:h-14 sm:w-14`} onClick={() => { sfx.click(); setPicked((p) => p.filter((_, k) => k !== i)) }}>
@@ -97,7 +99,7 @@ function Order({ def, submit, busy }: PuzzleProps) {
       <div className="mt-5 grid grid-cols-4 justify-center gap-2 sm:flex">
         {tiles.map((g) => (
           <button key={g} type="button" data-tile={g} disabled={picked.includes(g) || picked.length >= slots} className={`${stoneTile} mx-auto h-14 w-14 disabled:opacity-25`} onClick={() => { sfx.click(); setPicked((p) => [...p, g]) }}>
-            <Glyph name={g} size={36} />
+            <span className="flex flex-col items-center leading-none"><Glyph name={g} size={30} /><span className="mt-0.5 font-serif text-xs font-bold">{sounds[g] ?? '·'}</span></span>
           </button>
         ))}
       </div>
@@ -138,7 +140,7 @@ function Scales({ def, submit, busy }: PuzzleProps) {
           const on = picked.includes(w)
           return (
             <button key={w} type="button" data-weight={w} disabled={!on && picked.length >= count} className={`${on ? `${tile} border-amber-300 bg-amber-500 text-black` : stoneTile} h-14 min-w-[3.5rem] px-2 font-serif text-xl font-bold tracking-tighter disabled:opacity-30`} onClick={() => { sfx.click(); setPicked((p) => (on ? p.filter((x) => x !== w) : [...p, w])) }}>
-              {numeral(w)}
+              <span className="flex flex-col items-center leading-none">{numeral(w)}<span className="mt-0.5 text-xs">{w}</span></span>
             </button>
           )
         })}
@@ -261,11 +263,24 @@ function Assign({ pieces, places, placeLabel, onSubmit, busy, pieceGlyph }: {
   )
 }
 
-function Jars({ def, submit, busy }: PuzzleProps) {
+function Jars({ def, state, submit, busy }: PuzzleProps) {
+  const { t } = useLang()
   const lid: Record<string, string> = { falcon: 'falcon', jackal: 'jackal', ibis: 'ibis', sun: 'sun' }
+  // The statues' final directions, as the team left them in the Chamber of Gods.
+  const facing = state.progress.gods as number[] | undefined
+  const walls = ['star', 'sun', 'water', 'moon']
+  const godGlyph = ['sun', 'jackal', 'falcon', 'ibis']
   return (
+    <>
+    {facing && state.solved.includes('gods') && (
+      <div className="mb-4 flex flex-wrap justify-center gap-3 text-sm text-amber-100/90" data-testid="jars-guide">
+        <span className="w-full text-center text-amber-200/70">{t('ui.godsFaced')}</span>
+        {godGlyph.map((g, i) => <span key={g} className="flex items-center gap-1 rounded border border-amber-700/50 bg-black/40 px-2 py-1 text-amber-300"><Glyph name={g} size={22} /> → <Glyph name={walls[facing[i]]} size={22} filled /></span>)}
+      </div>
+    )}
     <Assign pieces={def.config!.jars as string[]} places={def.config!.niches as string[]} busy={busy} pieceGlyph={(p) => lid[p]}
       placeLabel={(p) => <Glyph name={p} size={28} filled />} onSubmit={(m) => submit(m)} />
+    </>
   )
 }
 
@@ -300,6 +315,7 @@ function Stars({ def, state, submit, busy }: PuzzleProps) {
   return (
     <div>
       <svg viewBox="0 0 100 100" className="mx-auto w-full max-w-[20rem] rounded-lg border-2 border-amber-600/60 bg-[radial-gradient(circle,#16264f,#070d22)]">
+        {chart?.edges.map(([a, b], i) => <line key={i} x1={pos[a].x} y1={pos[a].y} x2={pos[b].x} y2={pos[b].y} stroke="#8fa6d8" strokeWidth={0.6} strokeDasharray="1.5 1.5" opacity={0.7} />)}
         <polyline points={seq.map((id) => `${pos[id].x},${pos[id].y}`).join(' ')} fill="none" stroke="#ffe08a" strokeWidth={1.2} strokeLinejoin="round" style={{ filter: 'drop-shadow(0 0 2px #ffd060)' }} />
         {stars.map((s) => {
           const n = seq.indexOf(s.id)

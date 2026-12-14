@@ -39,7 +39,7 @@ export const lostChamber: Adventure = {
           door_gods: { x: 0.45, y: 0.42, r: 0.1 }, urn: { x: 0.08, y: 0.66 }, stele: { x: 0.93, y: 0.5, r: 0.09 }, basket: { x: 0.78, y: 0.62 },
           chest: { x: 0.47, y: 0.68, r: 0.08 }, flagstone: { x: 0.86, y: 0.93 }, altar: { x: 0.46, y: 0.87, r: 0.09 }, niche: { x: 0.27, y: 0.4, r: 0.08 },
         },
-        frieze: { x0: 0.03, x1: 0.97, y: 0.15, size: 0.045, stagger: 0.06 },
+        frieze: { x0: 0.12, x1: 0.88, y: 0.15, size: 0.045, stagger: 0.06 },
       },
       hotspots: [
         { id: 'door_gods', prop: 'door', yaw: 0, action: { type: 'door', to: 'gods', puzzle: 'cartouche' } },
@@ -107,10 +107,22 @@ export const lostChamber: Adventure = {
       ],
     },
   ],
+  guide: {
+    sunlock: [1, 2, 3, 4].map((n) => `clue.sun.${n}`),
+    cartouche: [1, 2, 3, 4, 5].map((n) => `clue.cart.${n}`),
+    gods: [1, 2, 3, 4].map((n) => `clue.gods.${n}`),
+    stars: [1, 2].map((n) => `clue.stars.${n}`),
+    seals: [1, 2, 3].map((n) => `clue.seals.${n}`),
+  },
+  goals: {
+    entrance: ['found:urn,basket,flagstone,niche', 'scarabs', 'sunlock', 'cartouche'],
+    gods: ['scales', 'gods', 'mirrors'],
+    tomb: ['jars', 'stars', 'seals', 'final'],
+  },
   puzzles: [
     { id: 'scarabs', chamber: 'entrance', ui: 'sockets', requires: { items: ['scarab1', 'scarab2', 'scarab3', 'scarab4'] }, consumes: ['scarab1', 'scarab2', 'scarab3', 'scarab4'], rewards: { items: ['starchart', 'rubbing'] } },
-    { id: 'sunlock', chamber: 'entrance', ui: 'dial', rewards: { items: ['tiles'] }, config: { symbols: ['ankh', 'eye', 'ibis', 'cobra'] } },
-    { id: 'cartouche', chamber: 'entrance', ui: 'order', requires: { items: ['tiles'] }, consumes: ['tiles'], rewards: { unlock: 'gods' }, config: { tiles: ['feather', 'water', 'jar', 'lotus', 'reed', 'falcon', 'moon', 'hand'], slots: 5 } },
+    { id: 'sunlock', chamber: 'entrance', ui: 'dial', rewards: { items: ['tiles'] }, config: { symbols: ['cobra', 'ankh', 'eye', 'ibis'] } },
+    { id: 'cartouche', chamber: 'entrance', ui: 'order', requires: { items: ['tiles'] }, consumes: ['tiles'], rewards: { unlock: 'gods' }, config: { tiles: ['feather', 'water', 'jar', 'lotus', 'reed', 'falcon', 'moon', 'hand'], slots: 5, sounds: { water: 'N', reed: 'E', hand: 'B', jar: 'K', falcon: 'A' } } },
     { id: 'scales', chamber: 'gods', ui: 'scales', rewards: { items: ['mirror'] }, config: { weights: [2, 3, 5, 7, 11, 13], count: 3, target: 23 } },
     { id: 'gods', chamber: 'gods', ui: 'statues', rewards: { items: ['tablet'] }, config: { gods: ['ra', 'anubis', 'horus', 'thoth'], walls: ['star', 'sun', 'water', 'moon'] } },
     { id: 'mirrors', chamber: 'gods', ui: 'mirrors', consumes: ['mirror'], rewards: { items: ['sunseal'], unlock: 'tomb' } },

@@ -152,7 +152,7 @@ try {
   await hotspot(beto, 'basket'); await closePanel(beto)
   await hotspot(caro, 'flagstone'); await closePanel(caro)
   await hotspot(ana, 'niche'); await closePanel(ana)
-  for (const p of all) await waitItem(p, 'scarab3')
+  for (const p of all) for (const s of ['scarab1', 'scarab2', 'scarab3', 'scarab4']) await waitItem(p, s)
   assert((await inventory(beto)).length === 4, 'the satchel is shared: everyone sees four scarabs')
   assert((await caro.locator('[data-testid=toast]').count()) >= 0, 'toasts render')
 

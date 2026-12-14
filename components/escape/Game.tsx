@@ -100,6 +100,14 @@ function PuzzleModal({ def, state, skew, act, onClose }: { def: PuzzleDef; state
       <div data-puzzle={def.id} data-solved={solved}>
         {solved && <p className="mb-3 text-center font-serif text-lg text-emerald-300" data-testid="pz-solved">✦ {t('ui.solved')} ✦</p>}
         {!solved && def.ui !== 'sockets' && <p className="mb-4 text-center text-amber-100/80">{t(ready ? `pzdesc.${def.id}` : t(needKey) === needKey ? 'ui.locked' : needKey)}</p>}
+        {!solved && ready && (adventures[state.adventureId].guide?.[def.id]?.length ?? 0) > 0 && (
+          <div className="mb-4 rounded-md border border-amber-900/60 bg-[#e6d5a8] px-3 py-2 text-[#3a2410]" data-testid="pz-guide">
+            <div className="mb-1 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[#7a2a1c]">{t('ui.clues')}</div>
+            <ul className="space-y-1">
+              {adventures[state.adventureId].guide![def.id].map((k) => <li key={k}><Rich text={t(k)} glyphClass="text-[#7a2a1c]" glyphSize={22} /></li>)}
+            </ul>
+          </div>
+        )}
         {showBoard && (
           <div ref={boardRef}>
             <UI def={def} state={state} skew={skew} act={act} submit={submit} busy={busy || solved} />
@@ -166,6 +174,15 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
     setToasts((ts) => [...ts.slice(-3), { id, text }])
     window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4500)
   }, [])
+
+  // First time in each chamber: one line on how to play it.
+  const tipped = useRef(new Set<string>())
+  useEffect(() => {
+    if (!playing || tipped.current.has(chamberId)) return
+    tipped.current.add(chamberId)
+    const id = window.setTimeout(() => toast(t('ui.tip')), 900)
+    return () => window.clearTimeout(id)
+  }, [chamberId, playing, toast, t])
 
   // Turn what teammates did into toasts and sound. The log is shared state, so
   // a refresh must not replay it: start from wherever it already is.
@@ -271,6 +288,19 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
         <div className="escape-plate pointer-events-auto rounded-md px-3 py-1.5">
           <div className="text-[0.65rem] uppercase tracking-[0.2em] text-amber-400/80">{t('adv.title')}</div>
           <div className="text-sm sm:text-base" data-testid="chamber-name">{t(`chamber.${chamberId}`)}</div>
+          {/* What to do here, ticked off as the team gets it done. */}
+          <ul className="mt-1 space-y-0.5 text-[0.7rem] leading-snug sm:text-xs" data-testid="goals">
+            {(adv.goals?.[chamberId] ?? []).map((g) => {
+              const ids = g.startsWith('found:') ? g.slice(6).split(',') : null
+              const n = ids ? ids.filter((id) => state.found.includes(id)).length : 0
+              const done = ids ? n === ids.length : state.solved.includes(g)
+              return (
+                <li key={g} data-goal={g} data-done={done} className={done ? 'text-emerald-300/70 line-through' : 'text-amber-100/90'}>
+                  {done ? '✓' : '○'} {ids ? t('goal.found', { n }) : t(`pz.${g}`)}
+                </li>
+              )
+            })}
+          </ul>
         </div>
         <div className={`pointer-events-auto rounded-lg border px-4 py-1.5 text-center backdrop-blur ${low ? 'border-red-500/70 bg-red-950/70 text-red-200' : 'escape-plate'}`}>
           <div className={`text-2xl font-bold sm:text-3xl ${low ? 'font-mono tabular-nums' : 'escape-engraved'} ${low && playing ? 'animate-pulse' : ''}`} data-testid="timer">{clock(remaining)}</div>
@@ -281,7 +311,7 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
         </div>
       </header>
 
-      <div className="pointer-events-none absolute left-3 top-[4.75rem] flex flex-col gap-1 sm:top-20" data-testid="roster">
+      <div className="pointer-events-none absolute left-3 top-[9.5rem] flex flex-col gap-1 sm:top-[10rem]" data-testid="roster">
         {state.players.map((p) => {
           const on = p.id === state.me || state.online.includes(p.id)
           return (
