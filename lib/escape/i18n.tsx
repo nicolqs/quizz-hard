@@ -35,7 +35,7 @@ const ui: Record<Lang, Dict> = {
     'ui.notFound': 'No expedition with that code.', 'ui.full': 'That expedition is full (8 players).',
     'ui.error': 'The pyramid did not answer. Try again.', 'ui.noStore': 'The game server is not connected to its database yet.',
     'ui.joinTitle': 'Join expedition {code}', 'ui.inProgress': 'Already inside the pyramid. You can still join them.',
-    'ui.reconnecting': 'Reconnecting…', 'ui.rank.s': 'Legendary explorers', 'ui.rank.a': 'Master archaeologists', 'ui.rank.b': 'Seasoned diggers', 'ui.rank.c': 'Lucky survivors',
+    'ui.reconnecting': 'Reconnecting…', 'ui.rank.s': 'Hart’s true heirs', 'ui.rank.a': 'Masters of the tomb', 'ui.rank.b': 'Desert survivors', 'ui.rank.c': 'Lucky to see the sun',
     'ui.need': 'Missing something', 'ui.goto': 'Go through', 'ui.examine': 'Examine',
   },
   es: {
@@ -65,7 +65,7 @@ const ui: Record<Lang, Dict> = {
     'ui.notFound': 'No hay ninguna expedición con ese código.', 'ui.full': 'Esa expedición está completa (8 jugadores).',
     'ui.error': 'La pirámide no respondió. Inténtalo de nuevo.', 'ui.noStore': 'El servidor del juego aún no está conectado a su base de datos.',
     'ui.joinTitle': 'Unirse a la expedición {code}', 'ui.inProgress': 'Ya están dentro de la pirámide. Aún puedes unirte.',
-    'ui.reconnecting': 'Reconectando…', 'ui.rank.s': 'Exploradores legendarios', 'ui.rank.a': 'Maestros arqueólogos', 'ui.rank.b': 'Excavadores curtidos', 'ui.rank.c': 'Supervivientes con suerte',
+    'ui.reconnecting': 'Reconectando…', 'ui.rank.s': 'Verdaderos herederos de Hart', 'ui.rank.a': 'Maestros de la tumba', 'ui.rank.b': 'Supervivientes del desierto', 'ui.rank.c': 'Con suerte de ver el sol',
     'ui.need': 'Falta algo', 'ui.goto': 'Atravesar', 'ui.examine': 'Examinar',
   },
 }

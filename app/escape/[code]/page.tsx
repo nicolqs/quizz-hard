@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { use, useEffect, useState } from 'react'
 import Game from '@/components/escape/Game'
-import { Backdrop, Ending, Intro, JoinForm, Lobby, Title } from '@/components/escape/Screens'
+import { Backdrop, Ending, JoinForm, Lobby, Title } from '@/components/escape/Screens'
+import { Prologue } from '@/components/escape/Story'
 import { btnGhost } from '@/components/escape/Puzzles'
 import { RealtimeBridge, useEscapeRoom } from '@/hooks/useEscapeRoom'
 import { useLang } from '@/lib/escape/i18n'
@@ -39,8 +40,8 @@ export default function EscapeRoomPage({ params }: { params: Promise<{ code: str
         <Lobby state={state} act={act} />
       ) : (
         <>
-          <Game state={state} skew={skew} act={act} offline={offline} />
-          {state.status === 'playing' && !introDone && <Intro onDone={() => { window.localStorage.setItem(introKey, '1'); setIntroDone(true) }} />}
+          <Game state={state} skew={skew} act={act} offline={offline} ready={introDone} />
+          {state.status === 'playing' && !introDone && <Prologue state={state} onDone={() => { window.localStorage.setItem(introKey, '1'); setIntroDone(true) }} />}
           {(state.status === 'won' || state.status === 'lost') && <Ending state={state} act={act} />}
         </>
       )}

@@ -1,3 +1,4 @@
+import { storyEn, storyEs } from './story'
 // All story text for The Lost Chamber, in both languages. `[name]` inside a
 // string is drawn as that symbol, so clues read the same in either language.
 type Dict = Record<string, string>
@@ -113,6 +114,7 @@ export const en: Dict = {
   'hint.final.1': 'The lid has a hand plate for each of you.',
   'hint.final.2': 'Everybody who is connected must be pressing at the same moment.',
   'hint.final.3': 'Count down together on your call, then all press and hold for three seconds.',
+  ...storyEn,
 }
 
 export const es: Dict = {
@@ -226,4 +228,5 @@ export const es: Dict = {
   'hint.final.1': 'La tapa tiene una placa para la mano de cada uno.',
   'hint.final.2': 'Todos los que estáis conectados debéis presionar en el mismo momento.',
   'hint.final.3': 'Haced la cuenta atrás juntos en la llamada y luego presionad y mantened tres segundos.',
+  ...storyEs,
 }

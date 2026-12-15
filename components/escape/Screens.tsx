@@ -8,6 +8,7 @@ import { sfx } from '@/lib/escape/audio'
 import type { Action, PublicState } from '@/lib/escape/engine/types'
 import { Glyph, LangToggle, useLang } from '@/lib/escape/i18n'
 import { btn, btnGhost } from './Puzzles'
+import { Epilogue, roleOf } from './Story'
 
 /** Torchlit backdrop for every screen that is not the 3D room. */
 export function Backdrop({ children }: { children: React.ReactNode }) {
@@ -90,7 +91,7 @@ export function Lobby({ state, act }: { state: PublicState; act: (a: Action) => 
           {state.players.map((p) => (
             <li key={p.id} className="flex items-center gap-2 rounded-md border border-amber-800/50 bg-black/40 px-3 py-2">
               <Glyph name="ankh" size={18} className="shrink-0 text-amber-400" />
-              <span className="truncate">{p.name}</span>
+              <span className="min-w-0"><span className="block truncate">{p.name}</span><span className="block truncate text-[0.7rem] italic text-amber-300/70">{t(`role.${roleOf(state, p.id)}`)}</span></span>
               <span className="ml-auto shrink-0 text-xs text-amber-200/50">{p.id === state.me ? t('ui.you') : p.id === state.hostId ? t('ui.host') : ''}</span>
             </li>
           ))}
@@ -132,13 +133,13 @@ export function Ending({ state, act }: { state: PublicState; act: (a: Action) =>
   const { t } = useLang()
   const won = state.status === 'won'
   const [show, setShow] = useState(false)
+  // The epilogue plays first; the score card follows it.
+  const [story, setStory] = useState(true)
   useEffect(() => {
-    if (won) sfx.victory()
-    else sfx.defeat()
-    // Let the lid slide and the light pour in before the scoreboard covers it.
-    const id = window.setTimeout(() => setShow(true), won ? 3800 : 1200)
+    if (story) return
+    const id = window.setTimeout(() => setShow(true), 300)
     return () => window.clearTimeout(id)
-  }, [won])
+  }, [story])
   const adv = adventures[state.adventureId]
   const used = (state.finishedAt ?? 0) - (state.startedAt ?? 0)
   const left = (state.endsAt ?? 0) - (state.finishedAt ?? 0)
@@ -146,6 +147,7 @@ export function Ending({ state, act }: { state: PublicState; act: (a: Action) =>
   const rank = left > 25 * 60000 && hints <= 2 ? 's' : left > 15 * 60000 && hints <= 6 ? 'a' : left > 5 * 60000 ? 'b' : 'c'
   return (
     <div className={`fixed inset-0 z-40 grid place-items-center overflow-y-auto p-4 font-serif transition-all duration-[1500ms] ${won ? (show ? 'bg-amber-100/25 backdrop-blur-sm' : 'bg-amber-50/0') : 'bg-black/90'}`} data-testid="ending" data-result={state.status}>
+      {story && <Epilogue state={state} won={won} onDone={() => setStory(false)} />}
       {won && <div className="escape-dawn pointer-events-none absolute inset-0" />}
       <div className={`escape-panel relative w-full max-w-md rounded-2xl p-6 text-center transition-all duration-1000 ${show ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
         <Glyph name={won ? 'sun' : 'moon'} size={64} className={`mx-auto mb-2 ${won ? 'text-amber-300' : 'text-slate-400'}`} filled />

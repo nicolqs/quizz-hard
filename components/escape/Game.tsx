@@ -9,6 +9,7 @@ import { isMuted, loadMuted, setMuted, sfx, startAmbient, stopAmbient } from '@/
 import { HINT_COOLDOWN_MS, meets, type Action, type PublicState, type PuzzleDef } from '@/lib/escape/engine/types'
 import { Glyph, LangToggle, Rich, useLang } from '@/lib/escape/i18n'
 import { btn, btnGhost, PUZZLE_UI, StarChart } from './Puzzles'
+import { Caption, ChapterCard, journalPages, roleOf, Tension } from './Story'
 
 const Scene = dynamic(() => import('./Chamber'), { ssr: false })
 
@@ -143,7 +144,7 @@ function ItemModal({ id, state, onClose }: { id: string; state: PublicState; onC
 
 interface Toast { id: number; text: string }
 
-export default function Game({ state, skew, act, offline }: { state: PublicState; skew: number; act: (a: Action) => Promise<ActResult>; offline: boolean }) {
+export default function Game({ state, skew, act, offline, ready = true }: { state: PublicState; skew: number; act: (a: Action) => Promise<ActResult>; offline: boolean; ready?: boolean }) {
   const { t } = useLang()
   const adv = adventures[state.adventureId]
   const [chamberId, setChamberId] = useState(adv.start)
@@ -175,14 +176,56 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
     window.setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4500)
   }, [])
 
-  // First time in each chamber: one line on how to play it.
+  // The narrator: story lines one after another, each held long enough to read.
+  const [caption, setCaption] = useState<string | null>(null)
+  const queue = useRef<string[]>([])
+  const speaking = useRef(false)
+  const say = useCallback((text: string) => {
+    queue.current.push(text)
+    if (speaking.current) return
+    const next = () => {
+      const line = queue.current.shift()
+      if (!line) { speaking.current = false; setCaption(null); return }
+      speaking.current = true
+      setCaption(line)
+      window.setTimeout(next, Math.max(4500, line.length * 55))
+    }
+    next()
+  }, [])
+
+  // First time in each chamber: its chapter card, then how to play it.
+  const [chapter, setChapter] = useState<string | null>(null)
   const tipped = useRef(new Set<string>())
   useEffect(() => {
-    if (!playing || tipped.current.has(chamberId)) return
+    if (!playing || !ready || tipped.current.has(chamberId)) return
     tipped.current.add(chamberId)
-    const id = window.setTimeout(() => toast(t('ui.tip')), 900)
-    return () => window.clearTimeout(id)
-  }, [chamberId, playing, toast, t])
+    setChapter(chamberId)
+  }, [chamberId, playing, ready])
+  const endChapter = useCallback(() => {
+    if (chapter === adv.start) toast(t('ui.tip'))
+    setChapter(null)
+  }, [chapter, adv.start, toast, t])
+
+  // Hart's journal: a new page is a story moment for everyone.
+  const pages = journalPages(state)
+  const seenPages = useRef<number[] | null>(null)
+  useEffect(() => {
+    if (seenPages.current === null) { seenPages.current = pages; return }
+    const fresh = pages.filter((p) => !seenPages.current!.includes(p))
+    seenPages.current = pages
+    for (const p of fresh) { sfx.page(); say(t(p === 1 ? 'story.first' : 'story.page')); setSeenClues(false) }
+  }, [pages.join(','), say, t])
+
+  // The torches burn down: a line of story at each mark, the last minute beats.
+  const marks = useRef<Set<number> | null>(null)
+  useEffect(() => {
+    if (!playing || !state.endsAt) return
+    const m = remaining / 60000
+    if (marks.current === null) { marks.current = new Set([30, 15, 5, 1].filter((k) => m <= k)); return }
+    for (const k of [30, 15, 5, 1]) {
+      if (m <= k && !marks.current.has(k)) { marks.current.add(k); (k === 1 ? sfx.heartbeat : sfx.gutter)(); say(t(`tension.${k}`)) }
+    }
+  }, [remaining, playing, state.endsAt, say, t])
 
   // Turn what teammates did into toasts and sound. The log is shared state, so
   // a refresh must not replay it: start from wherever it already is.
@@ -199,19 +242,20 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
         sfx.solved()
         const def = adv.puzzles.find((p) => p.id === e.ref)
         if (!mine) toast(t('ui.toast.solved', { name, what: t(`pz.${e.ref}`) }))
+        if (t(`story.${e.ref}`) !== `story.${e.ref}`) say(t(`story.${e.ref}`))
         if (def?.rewards?.unlock) { window.setTimeout(() => sfx.stone(), 700); toast(t('ui.toast.unlocked', { what: t(`chamber.${def.rewards.unlock}`) })) }
         for (const item of def?.rewards?.items ?? []) toast(`+ ${t(`item.${item}`)}`)
       } else if (e.kind === 'item' && !mine) { sfx.pickup(); toast(t('ui.toast.item', { name, what: t(`item.${e.ref}`) })) }
       else if (e.kind === 'hint' && !mine) { sfx.hint(); toast(t('ui.toast.hint', { name })) }
       else if (e.kind === 'joined' && !mine) toast(t('ui.toast.joined', { name }))
     }
-  }, [state.log, state.players, state.me, adv, t, toast])
+  }, [state.log, state.players, state.me, adv, t, toast, say])
 
   // The last minute ticks.
   const lastTick = useRef(0)
   useEffect(() => {
     const s = Math.ceil(remaining / 1000)
-    if (playing && s <= 60 && s > 0 && s !== lastTick.current) { lastTick.current = s; sfx.tick() }
+    if (playing && s <= 60 && s > 0 && s !== lastTick.current) { lastTick.current = s; sfx.tick(); if (s % 2 === 0) sfx.heartbeat() }
   }, [remaining, playing])
 
   const travel = useCallback((to: string) => {
@@ -284,6 +328,9 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
       <div className="pointer-events-none absolute inset-0 escape-vignette" />
       <div className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle,rgba(0,0,0,0.75),#000_70%)] transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`} />
 
+      <Tension remaining={remaining} playing={playing} />
+      <Caption text={caption} />
+      {chapter && !modal && <ChapterCard chamber={chapter} onDone={endChapter} />}
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="escape-plate pointer-events-auto rounded-md px-3 py-1.5">
           <div className="text-[0.65rem] uppercase tracking-[0.2em] text-amber-400/80">{t('adv.title')}</div>
@@ -361,6 +408,7 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
       {modal?.kind === 'item' && <ItemModal id={modal.id} state={state} onClose={() => setModal(null)} />}
       {modal?.kind === 'notebook' && (
         <Panel title={t('ui.notebook')} onClose={() => setModal(null)}>
+          <p className="mb-1 font-serif text-amber-300">{t('notes.role', { role: t(`role.${roleOf(state)}`) })}</p>
           <p className="mb-3 text-sm italic text-amber-200/60">{t('ui.notebookNote')}</p>
           {state.myClues.length === 0 && <p className="text-amber-100/80">{t('ui.noClues')}</p>}
           <ul className="space-y-2" data-testid="clues">
@@ -374,6 +422,15 @@ export default function Game({ state, skew, act, offline }: { state: PublicState
               )
             })}
           </ul>
+          {/* The professor's journal, page by page as the team finds it. */}
+          <h3 className="mb-2 mt-6 font-serif text-lg text-amber-300">{t('journal.title')}</h3>
+          <ol className="space-y-2" data-testid="journal">
+            {[1, 2, 3, 4, 5, 6].map((n) => pages.includes(n) ? (
+              <li key={n} data-page={n} className="escape-hand rounded-md border border-amber-900/60 bg-[#efe3c6] px-3 py-2 text-[1.05rem] leading-snug text-[#2a2015] shadow-inner">{t(`journal.${n}`)}</li>
+            ) : (
+              <li key={n} className="rounded-md border border-dashed border-amber-800/50 px-3 py-2 text-sm italic text-amber-200/40">{t('journal.locked')}</li>
+            ))}
+          </ol>
         </Panel>
       )}
     </div>

@@ -79,6 +79,15 @@ export const sfx = {
     notes.forEach((f, i) => { tone(f, i * 0.2, 1.2, 0.14, 'triangle'); tone(f / 2, i * 0.2, 1.2, 0.08) })
     noise(0, 2.5, 0.3, 140, 0.8, 'lowpass')
   },
+  // Story cues.
+  wind: () => { noise(0, 4, 0.22, 420, 0.5, 'bandpass'); noise(1.2, 3.5, 0.16, 700, 0.6, 'bandpass') },
+  steps: () => [0, 0.55, 1.1, 1.65, 2.2].forEach((s, i) => noise(s, 0.18, 0.28 - i * 0.03, 260, 1.2, 'lowpass')),
+  crash: () => { noise(0, 2.6, 0.9, 120, 0.7, 'lowpass'); tone(38, 0, 2.2, 0.45, 'sawtooth'); tone(55, 0.05, 1.4, 0.3, 'square'); noise(0.4, 2.4, 0.25, 2400, 0.5, 'highpass') },
+  ignite: () => { noise(0, 0.5, 0.35, 900, 0.8, 'bandpass'); noise(0.15, 1.2, 0.15, 300, 0.6, 'lowpass') },
+  gutter: () => { noise(0, 0.9, 0.3, 500, 0.9, 'bandpass'); tone(90, 0.1, 0.8, 0.08, 'sawtooth') },
+  heartbeat: () => { tone(58, 0, 0.18, 0.4); tone(52, 0.22, 0.22, 0.32) },
+  sting: () => { [293.66, 440, 587.33].forEach((f, i) => tone(f, i * 0.05, 2.2, 0.08, 'triangle')); tone(146.83, 0, 2.6, 0.1) },
+  dawn: () => { [261.63, 329.63, 392, 523.25, 659.25].forEach((f, i) => { tone(f, i * 0.35, 4, 0.07, 'triangle'); tone(f * 2, i * 0.35 + 0.1, 3, 0.03) }); noise(0, 5, 0.12, 900, 0.4, 'bandpass') },
   defeat: () => { [220, 196, 164.81, 110].forEach((f, i) => tone(f, i * 0.45, 1.4, 0.16, 'sawtooth')); noise(0.3, 3, 0.4, 100, 0.6, 'lowpass') },
 }
 
